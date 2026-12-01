@@ -96,3 +96,8 @@ if pathlib.Path("web").exists():
     shutil.copyfile(brand / "web" / "favicon.png", "web/favicon.png")
 
 print("Icons installed")
+
+# Legal pages (required by Google OAuth branding): web/legal/*.html
+if pathlib.Path("web").exists():
+    shutil.copytree(brand / "web" / "legal", "web/legal", dirs_exist_ok=True)
+    print("Legal pages installed")
