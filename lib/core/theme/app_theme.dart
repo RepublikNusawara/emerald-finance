@@ -120,12 +120,6 @@ abstract final class AppTheme {
             textTheme.bodyMedium?.copyWith(color: AppColors.white),
         shape: RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
       ),
-      pageTransitionsTheme: const PageTransitionsTheme(
-        builders: {
-          TargetPlatform.android: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        },
-      ),
     );
   }
 }
