@@ -43,3 +43,37 @@ for name, block in (
         text = text.replace("android {\n", "android {\n" + block, 1)
         gradle.write_text(text)
         print(f"{name}: release lint disabled")
+
+# ---------------------------------------------------------------------------
+# App display name ("Nayara") for Android launcher and the web app.
+# Internal package ids stay emerald_finance / com.emeraldfinance.
+# ---------------------------------------------------------------------------
+import json
+import re
+
+APP_NAME = "Nayara"
+
+manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
+xml = manifest.read_text()
+xml = re.sub(r'android:label="[^"]*"', f'android:label="{APP_NAME}"', xml, count=1)
+manifest.write_text(xml)
+
+index = pathlib.Path("web/index.html")
+if index.exists():
+    html = index.read_text()
+    html = re.sub(r"<title>.*?</title>", f"<title>{APP_NAME}</title>", html, flags=re.S)
+    html = re.sub(r'(name="apple-mobile-web-app-title" content=")[^"]*"', rf'\g<1>{APP_NAME}"', html)
+    html = re.sub(r'(name="description" content=")[^"]*"', r'\g<1>Nayara — personal & shared finance."', html)
+    index.write_text(html)
+
+web_manifest = pathlib.Path("web/manifest.json")
+if web_manifest.exists():
+    data = json.loads(web_manifest.read_text())
+    data["name"] = APP_NAME
+    data["short_name"] = APP_NAME
+    data["description"] = "Nayara — personal & shared finance."
+    data["theme_color"] = "#059669"
+    data["background_color"] = "#0B1426"
+    web_manifest.write_text(json.dumps(data, indent=2))
+
+print("App name set to", APP_NAME)

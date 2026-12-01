@@ -14,5 +14,5 @@ Future<void> main() async {
   LocaleController.instance.restore();
   await SupabaseService.initialize();
   await AuthController.instance.init();
-  runApp(const EmeraldFinanceApp());
+  runApp(const NayaraApp());
 }

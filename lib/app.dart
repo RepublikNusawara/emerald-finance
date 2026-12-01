@@ -7,8 +7,8 @@ import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 
-class EmeraldFinanceApp extends StatelessWidget {
-  const EmeraldFinanceApp({super.key});
+class NayaraApp extends StatelessWidget {
+  const NayaraApp({super.key});
 
   @override
   Widget build(BuildContext context) {
