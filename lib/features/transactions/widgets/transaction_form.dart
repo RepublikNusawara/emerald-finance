@@ -14,13 +14,23 @@ import '../../finance/data/finance_events.dart';
 import '../../finance/data/finance_repository.dart';
 import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
+import '../../finance/ui/attachment_picker.dart';
 import '../../finance/ui/finance_visuals.dart';
 
 /// Add or edit an income, expense or transfer — saved to Supabase.
+/// New income/expense entries can also be saved as a recurring schedule.
 class TransactionForm extends StatefulWidget {
-  const TransactionForm({super.key, required this.kind, this.existing});
+  const TransactionForm({
+    super.key,
+    required this.kind,
+    this.existing,
+    this.startRepeating = false,
+  });
 
   final TxnType kind;
+
+  /// Opens with "Repeat" switched on (used from the recurring page).
+  final bool startRepeating;
 
   /// When set, the form edits this transaction.
   final Txn? existing;
@@ -41,17 +51,25 @@ class _TransactionFormState extends State<TransactionForm> {
   final _store = FinanceStore.instance;
   late final TextEditingController _amount;
   late final TextEditingController _received;
-  late final TextEditingController _note;
+  late final TextEditingController _description;
+  late final TextEditingController _merchant;
+  late final TextEditingController _notes;
   late DateTime _date;
   String? _accountId;
   String? _toAccountId;
   String? _categoryId;
+  PickedAttachment? _newAttachment;
+  bool _removeAttachment = false;
+  bool _repeat = false;
+  Frequency _frequency = Frequency.monthly;
+  DateTime? _endDate;
   bool _saving = false;
   bool _deleting = false;
   String? _error;
 
   TxnType get _kind => widget.kind;
   bool get _isEdit => widget.existing != null;
+  bool get _canRepeat => !_isEdit && _kind != TxnType.transfer;
 
   @override
   void initState() {
@@ -68,7 +86,10 @@ class _TransactionFormState extends State<TransactionForm> {
           ? ''
           : Money.toInput(e!.transferAmount!, e.toAccount!.currency),
     );
-    _note = TextEditingController(text: e?.description ?? '');
+    _description = TextEditingController(text: e?.description ?? '');
+    _merchant = TextEditingController(text: e?.merchant ?? '');
+    _notes = TextEditingController(text: e?.notes ?? '');
+    _repeat = widget.startRepeating && _canRepeat;
     _store.addListener(_onStore);
   }
 
@@ -87,7 +108,9 @@ class _TransactionFormState extends State<TransactionForm> {
     _store.removeListener(_onStore);
     _amount.dispose();
     _received.dispose();
-    _note.dispose();
+    _description.dispose();
+    _merchant.dispose();
+    _notes.dispose();
     super.dispose();
   }
 
@@ -106,37 +129,86 @@ class _TransactionFormState extends State<TransactionForm> {
       context: context,
       initialDate: _date,
       firstDate: DateTime(2000),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+      lastDate: DateTime.now().add(const Duration(days: 365 * 5)),
     );
     if (picked != null) setState(() => _date = picked);
   }
 
+  Future<void> _pickEndDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _endDate ?? _date.add(const Duration(days: 365)),
+      firstDate: _date,
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) setState(() => _endDate = picked);
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final s = context.s;
     setState(() {
       _saving = true;
       _error = null;
     });
+    String? uploaded;
     try {
-      await FinanceRepository.saveTransaction(
-        id: widget.existing?.id,
-        type: _kind,
-        accountId: _accountId!,
-        amount: Money.parse(_amount.text, _currency)!,
-        date: _date,
-        categoryId: _categoryId,
-        description: _note.text,
-        toAccountId: _toAccountId,
-        transferAmount: _crossCurrency
-            ? Money.parse(_received.text, _toAccount!.currency)
-            : null,
-      );
+      final amount = Money.parse(_amount.text, _currency)!;
+
+      if (_canRepeat && _repeat) {
+        await FinanceRepository.saveRecurring(
+          type: _kind,
+          accountId: _accountId!,
+          currency: _currency,
+          amount: amount,
+          frequency: _frequency,
+          startDate: _date,
+          endDate: _endDate,
+          categoryId: _categoryId,
+          description: _description.text,
+          merchant: _merchant.text,
+          notes: _notes.text,
+        );
+      } else {
+        final oldPath = widget.existing?.attachmentPath;
+        if (_newAttachment != null) {
+          uploaded = await FinanceRepository.uploadAttachment(
+            _newAttachment!.bytes,
+            extension: _newAttachment!.extension,
+          );
+        }
+        final path = uploaded ?? (_removeAttachment ? null : oldPath);
+        await FinanceRepository.saveTransaction(
+          id: widget.existing?.id,
+          type: _kind,
+          accountId: _accountId!,
+          currency: _currency,
+          amount: amount,
+          date: _date,
+          categoryId: _categoryId,
+          description: _description.text,
+          merchant: _merchant.text,
+          notes: _notes.text,
+          attachmentPath: path,
+          toAccountId: _toAccountId,
+          toCurrency: _toAccount?.currency,
+          transferAmount: _crossCurrency
+              ? Money.parse(_received.text, _toAccount!.currency)
+              : null,
+        );
+        uploaded = null; // saved — keep the file
+        if (oldPath != null && oldPath != path) {
+          await FinanceRepository.removeAttachment(oldPath);
+        }
+      }
       FinanceEvents.instance.changed();
       if (!mounted) return;
-      AppToast.success(context, context.s.transactionSaved);
+      AppToast.success(
+          context, _repeat && _canRepeat ? s.recurringSaved : s.transactionSaved);
       Navigator.of(context).pop();
     } catch (e) {
-      setState(() => _error = '$e');
+      if (uploaded != null) await FinanceRepository.removeAttachment(uploaded);
+      if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -154,11 +226,11 @@ class _TransactionFormState extends State<TransactionForm> {
     if (!ok || !mounted) return;
     setState(() => _deleting = true);
     try {
-      await FinanceRepository.deleteTransaction(widget.existing!.id);
+      await FinanceRepository.deleteTransaction(widget.existing!);
       FinanceEvents.instance.changed();
       if (!mounted) return;
       AppToast.success(context, s.transactionDeleted);
-      Navigator.of(context).pop();
+      Navigator.of(context).pop(true);
     } catch (e) {
       if (mounted) {
         setState(() => _deleting = false);
@@ -228,6 +300,7 @@ class _TransactionFormState extends State<TransactionForm> {
     final categories = _kind == TxnType.transfer
         ? const <TxnCategory>[]
         : _store.categoriesFor(_kind);
+    final repeating = _canRepeat && _repeat;
 
     return PageScaffold(
       title: _title(s),
@@ -235,7 +308,7 @@ class _TransactionFormState extends State<TransactionForm> {
         mainAxisSize: MainAxisSize.min,
         children: [
           LoadingButton(
-            label: _saveLabel(s),
+            label: repeating ? s.saveRecurring : _saveLabel(s),
             loading: _saving,
             onPressed: _deleting ? null : _save,
           ),
@@ -302,9 +375,39 @@ class _TransactionFormState extends State<TransactionForm> {
               ),
               AppSpacing.gapXl,
 
+              if (_kind != TxnType.transfer) ...[
+                SelectField<String>(
+                  key: ValueKey('cat-${categories.length}'),
+                  label: _kind == TxnType.income
+                      ? s.incomeCategory
+                      : s.expenseCategory,
+                  hint: s.selectCategory,
+                  initialValue: _categoryId,
+                  options: [
+                    for (final c in categories)
+                      SelectOption(
+                        value: c.id,
+                        label: FinanceVisuals.categoryName(s,
+                            slug: c.slug, name: c.name),
+                        icon: FinanceVisuals.categoryIcon(c.icon),
+                        iconColor: c.colorSlot == null
+                            ? null
+                            : FinanceVisuals.slotColor(context, c.colorSlot),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _categoryId = v),
+                  validator: (v) => v == null ? s.selectCategory : null,
+                ),
+                AppSpacing.gapLg,
+              ],
+
               SelectField<String>(
                 key: ValueKey('from-${_store.accounts.length}'),
-                label: _kind == TxnType.income ? s.toAccount : s.fromAccount,
+                label: switch (_kind) {
+                  TxnType.income => s.receivingAccount,
+                  TxnType.expense => s.paymentAccount,
+                  TxnType.transfer => s.fromAccount,
+                },
                 hint: s.selectAccount,
                 initialValue: _accountId,
                 searchable: false,
@@ -352,39 +455,51 @@ class _TransactionFormState extends State<TransactionForm> {
                 Text(s.transferNotIncomeNote, style: context.text.bodySmall),
               ],
 
-              if (_kind != TxnType.transfer) ...[
+              if (_kind == TxnType.expense) ...[
                 AppSpacing.gapLg,
-                SelectField<String>(
-                  key: ValueKey('cat-${categories.length}'),
-                  label: s.category,
-                  hint: s.selectCategory,
-                  initialValue: _categoryId,
-                  options: [
-                    for (final c in categories)
-                      SelectOption(
-                        value: c.id,
-                        label: FinanceVisuals.categoryName(s,
-                            slug: c.slug, name: c.name),
-                        icon: FinanceVisuals.categoryIcon(c.icon),
-                        iconColor: c.colorSlot == null
-                            ? null
-                            : FinanceVisuals.slotColor(context, c.colorSlot),
-                      ),
-                  ],
-                  onChanged: (v) => setState(() => _categoryId = v),
-                  validator: (v) => v == null ? s.selectCategory : null,
+                AppTextField(
+                  label: s.merchant,
+                  controller: _merchant,
+                  hint: s.merchantHint,
+                  icon: Icons.storefront_outlined,
+                  textCapitalization: TextCapitalization.words,
+                  validator: (v) =>
+                      (v ?? '').trim().length > 80 ? s.vTooLong(80) : null,
                 ),
               ],
+
+              AppSpacing.gapLg,
+              AppTextField(
+                label: s.description,
+                controller: _description,
+                hint: s.descriptionHint,
+                icon: Icons.short_text_rounded,
+                textCapitalization: TextCapitalization.sentences,
+                validator: (v) =>
+                    (v ?? '').trim().length > 140 ? s.vTooLong(140) : null,
+              ),
 
               AppSpacing.gapLg,
               MenuGroup(
                 children: [
                   MenuTile(
                     icon: Icons.calendar_today_outlined,
-                    title: s.date,
+                    title: repeating ? s.firstDate : s.date,
                     subtitle: DateLabels.short(_date, s),
                     onTap: _pickDate,
                   ),
+                  if (_canRepeat)
+                    MenuTile(
+                      icon: Icons.event_repeat_rounded,
+                      title: s.repeat,
+                      subtitle: _repeat
+                          ? s.frequencyName(_frequency.name)
+                          : s.doesNotRepeat,
+                      trailing: Switch(
+                        value: _repeat,
+                        onChanged: (v) => setState(() => _repeat = v),
+                      ),
+                    ),
                   if (_kind == TxnType.expense && !_isEdit)
                     MenuTile(
                       icon: Icons.groups_outlined,
@@ -395,19 +510,77 @@ class _TransactionFormState extends State<TransactionForm> {
                     ),
                 ],
               ),
+
+              if (repeating) ...[
+                AppSpacing.gapLg,
+                Text(s.frequency, style: context.text.labelMedium),
+                AppSpacing.gapSm,
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final f in Frequency.values)
+                      ChoiceChip(
+                        label: Text(s.frequencyName(f.name)),
+                        selected: _frequency == f,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _frequency = f),
+                        shape: StadiumBorder(side: BorderSide(color: p.border)),
+                      ),
+                  ],
+                ),
+                AppSpacing.gapMd,
+                MenuGroup(
+                  children: [
+                    MenuTile(
+                      icon: Icons.event_busy_outlined,
+                      title: s.endDate,
+                      subtitle: _endDate == null
+                          ? s.noEndDate
+                          : DateLabels.short(_endDate!, s),
+                      onTap: _pickEndDate,
+                      trailing: _endDate == null
+                          ? null
+                          : IconButton(
+                              tooltip: s.remove,
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: () => setState(() => _endDate = null),
+                            ),
+                    ),
+                  ],
+                ),
+                AppSpacing.gapSm,
+                InlineMessage.info(s.recurringAutoNote),
+              ],
+
               AppSpacing.gapLg,
               TextFormField(
-                controller: _note,
-                maxLines: 3,
+                controller: _notes,
+                maxLines: 4,
                 minLines: 2,
-                maxLength: 140,
+                maxLength: 500,
                 decoration: InputDecoration(
-                  hintText: s.addNote,
+                  hintText: s.notesHint,
                   prefixIcon: const Icon(Icons.notes_rounded),
                 ),
               ),
-              if (_error != null) ...[
+
+              if (!repeating) ...[
                 AppSpacing.gapSm,
+                AttachmentPicker(
+                  label: _kind == TxnType.expense
+                      ? s.receiptAttachment
+                      : s.attachment,
+                  existingPath: widget.existing?.attachmentPath,
+                  onChanged: (picked, removed) {
+                    _newAttachment = picked;
+                    _removeAttachment = removed;
+                  },
+                ),
+              ],
+
+              if (_error != null) ...[
+                AppSpacing.gapLg,
                 InlineMessage.error(_error!),
               ],
             ],

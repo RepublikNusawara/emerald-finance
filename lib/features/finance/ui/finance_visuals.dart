@@ -23,6 +23,12 @@ abstract final class FinanceVisuals {
     'gift': Icons.card_giftcard_outlined,
     'undo': Icons.undo_rounded,
     'more': Icons.more_horiz_rounded,
+    'laptop': Icons.laptop_mac_rounded,
+    'pie': Icons.pie_chart_outline_rounded,
+    'star': Icons.star_outline_rounded,
+    'key': Icons.key_rounded,
+    'bolt': Icons.bolt_rounded,
+    'family': Icons.family_restroom_rounded,
   };
 
   static IconData categoryIcon(String? key) =>

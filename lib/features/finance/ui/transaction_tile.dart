@@ -7,7 +7,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../shared/widgets/widgets.dart';
-import '../../transactions/widgets/transaction_form.dart';
+import '../../transactions/transaction_detail_page.dart';
 import '../data/models.dart';
 import 'finance_visuals.dart';
 
@@ -28,14 +28,17 @@ class TransactionTile extends StatelessWidget {
         ? s.transfer
         : FinanceVisuals.categoryName(s,
             slug: t.category?.slug, name: t.category?.name);
-    final title = (t.description?.isNotEmpty ?? false)
-        ? t.description!
-        : categoryName;
+    final named = (t.merchant?.isNotEmpty ?? false)
+        ? t.merchant!
+        : (t.description?.isNotEmpty ?? false)
+            ? t.description!
+            : null;
+    final title = named ?? categoryName;
     final where = isTransfer
         ? '${t.account?.name ?? '?'} → ${t.toAccount?.name ?? '?'}'
         : (t.account?.name ?? '');
     final subtitle = [
-      if (t.description?.isNotEmpty ?? false) categoryName,
+      if (named != null) categoryName,
       if (where.isNotEmpty) where,
       if (showDate) DateLabels.short(t.date, s),
     ].join(' · ');
@@ -52,7 +55,7 @@ class TransactionTile extends StatelessWidget {
 
     return InkWell(
       borderRadius: AppRadius.mdAll,
-      onTap: () => TransactionForm.openEditor(context, t),
+      onTap: () => TransactionDetailPage.open(context, t),
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sm,
@@ -85,10 +88,26 @@ class TransactionTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: context.text.titleSmall,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(title,
+                            style: context.text.titleSmall,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                      if (t.recurringId != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(Icons.event_repeat_rounded,
+                            size: 14, color: p.textTertiary),
+                      ],
+                      if (t.attachmentPath != null) ...[
+                        const SizedBox(width: 4),
+                        Icon(Icons.attach_file_rounded,
+                            size: 14, color: p.textTertiary),
+                      ],
+                    ],
+                  ),
                   const SizedBox(height: AppSpacing.xxs),
                   Text(subtitle,
                       style: context.text.bodySmall,

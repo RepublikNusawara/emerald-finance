@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.3.0';
+  String get appVersion => 'v0.4.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -273,12 +273,13 @@ class S {
   List<String> get weekdaysShort => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
   String get uncategorized => 'Uncategorized';
   Map<String, String> get categoryNames => const {
-        'food': 'Food & drink', 'transport': 'Transport', 'shopping': 'Shopping',
-        'bills': 'Bills & utilities', 'housing': 'Housing', 'groceries': 'Groceries',
-        'entertainment': 'Entertainment', 'health': 'Health', 'education': 'Education',
-        'travel': 'Travel', 'other_expense': 'Other', 'salary': 'Salary',
-        'business': 'Business', 'investment': 'Investment', 'gift': 'Gift',
-        'refund': 'Refund', 'other_income': 'Other',
+        'salary': 'Salary', 'business': 'Business', 'freelance': 'Freelance',
+        'investment': 'Investment', 'dividend': 'Dividend', 'bonus': 'Bonus',
+        'rental_income': 'Rental Income', 'other_income': 'Other Income',
+        'food': 'Food & Drinks', 'transport': 'Transportation', 'shopping': 'Shopping',
+        'housing': 'Housing', 'utilities': 'Utilities', 'entertainment': 'Entertainment',
+        'health': 'Health', 'education': 'Education', 'family': 'Family',
+        'travel': 'Travel', 'others': 'Others',
       };
   // Accounts
   String get accCash => 'Cash';
@@ -336,7 +337,7 @@ class S {
   String get acrossAccounts => 'Across all your accounts';
   String alsoHold(String amounts) => 'Also: $amounts';
   String get remainingBudget => 'Remaining budget (month)';
-  String get noBudgetYet => 'Budgets arrive in Stage 04';
+  String get noBudgetYet => 'Budgets coming soon';
   String budgetOf(String limit) => 'of $limit this month';
   String get personalFinance => 'Personal finance';
   String get incomeVsExpense => 'Income vs expenses';
@@ -350,7 +351,7 @@ class S {
   String netCashFlow12(String currency) => 'Net cash flow, last 12 months · $currency';
   String get upcomingPayments => 'Upcoming payments';
   String get noUpcoming => 'Nothing due soon';
-  String get noUpcomingMsg => 'Recurring bills and debt deadlines for the next 30 days will show here.';
+  String get noUpcomingMsg => 'Recurring expenses and debt deadlines for the next 30 days show here.';
   String get recurringBill => 'Recurring bill';
   String get owesYou => 'Owes you';
   String get youOweTo => 'You owe';
@@ -365,6 +366,93 @@ class S {
   String get vAmountInvalid => 'Enter a valid amount';
   String get errCurrencyLocked => 'Currency cannot change once the account has transactions.';
   String get errReceivedRequired => 'Enter the amount received for a cross-currency transfer.';
+
+
+  // ---------------------------------------------------------------- Stage 04
+  String get comingSoon => 'Coming soon';
+  String get edit => 'Edit';
+  String get open => 'Open';
+  String get clear => 'Clear';
+  String get reset => 'Reset';
+  String get apply => 'Apply';
+  String get remove => 'Remove';
+  String get replace => 'Replace';
+  String get incomeCategory => 'Income category';
+  String get expenseCategory => 'Expense category';
+  String get receivingAccount => 'Receiving account';
+  String get paymentAccount => 'Payment account';
+  String get merchant => 'Merchant';
+  String get merchantHint => 'e.g. Indomaret, Uber, Netflix';
+  String get description => 'Description';
+  String get descriptionHint => 'What was it for?';
+  String get notes => 'Notes';
+  String get notesHint => 'Notes (optional)';
+  String vTooLong(int max) => 'Maximum $max characters';
+  String get attachment => 'Attachment';
+  String get receiptAttachment => 'Receipt';
+  String get addAttachment => 'Add photo or PDF';
+  String get attachmentHint => 'JPG, PNG, WebP, HEIC or PDF · max 10 MB · private to you';
+  String get attachmentSaved => 'Saved attachment';
+  String get attachmentTooLarge => 'File is larger than 10 MB.';
+  String get attachmentTypeError => 'Only images or PDF files are allowed.';
+  String get takePhoto => 'Take a photo';
+  String get chooseImage => 'Choose an image';
+  String get chooseFile => 'Choose a file (PDF or image)';
+  String get transactionDetails => 'Transaction details';
+  String get fromRecurring => 'Created by a recurring schedule';
+  // Filters
+  String get searchTransactionsHint => 'Search description, merchant, notes';
+  String get filtersAndSort => 'Filters & sort';
+  String get allCategories => 'All categories';
+  String get anyDate => 'Any date';
+  String get sortBy => 'Sort by';
+  String get newestFirst => 'Newest first';
+  String get oldestFirst => 'Oldest first';
+  // Recurring
+  String get recurringTransactions => 'Recurring transactions';
+  String get repeat => 'Repeat';
+  String get doesNotRepeat => 'Does not repeat';
+  String get frequency => 'Frequency';
+  String frequencyName(String f) => switch (f) {
+        'daily' => 'Daily',
+        'weekly' => 'Weekly',
+        'biweekly' => 'Every 2 weeks',
+        'yearly' => 'Yearly',
+        _ => 'Monthly',
+      };
+  String get firstDate => 'First date';
+  String get nextDate => 'Next date';
+  String get endDate => 'End date';
+  String get noEndDate => 'No end date';
+  String nextOn(String date) => 'Next $date';
+  String lastPosted(String date) => 'Last posted $date';
+  String get recurringAutoNote => 'Each occurrence is recorded automatically on its date, even when the app is closed.';
+  String get saveRecurring => 'Save schedule';
+  String get recurringSaved => 'Schedule saved.';
+  String get recurringPaused => 'Schedule paused.';
+  String get recurringResumed => 'Schedule resumed.';
+  String get recurringCancelled => 'Schedule cancelled.';
+  String get recurringDeleted => 'Schedule deleted.';
+  String get editRecurring => 'Recurring schedule';
+  String get newRecurring => 'New recurring transaction';
+  String get recurringIncome => 'Recurring income';
+  String get recurringExpense => 'Recurring expense';
+  String get recurringPageNote => 'Salary, rent, subscriptions… Due items are posted to your account automatically. Changing the frequency or next date restarts the schedule from that date.';
+  String get noRecurring => 'No recurring transactions';
+  String get noRecurringMsg => 'Create one, or switch on "Repeat" when adding an income or expense.';
+  String get statusActive => 'Active';
+  String get statusPaused => 'Paused';
+  String get statusCancelled => 'Cancelled';
+  String get statusEnded => 'Ended';
+  String get statusFinished => 'Cancelled & ended';
+  String get pauseSchedule => 'Pause';
+  String get resumeSchedule => 'Resume';
+  String get cancelSchedule => 'Cancel schedule';
+  String get cancelScheduleQ => 'Cancel this schedule?';
+  String get cancelScheduleMsg => 'No new transactions will be created. Past transactions are kept.';
+  String get deleteSchedule => 'Delete schedule';
+  String get deleteScheduleQ => 'Delete this schedule?';
+  String get deleteScheduleMsg => 'The schedule is removed. Transactions it already created are kept.';
 
   // ---------------------------------------------------------------- Errors
   String get errNetwork => 'Network problem. Check your connection and try again.';
@@ -615,7 +703,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.3.0';
+  @override String get appVersion => 'v0.4.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -669,12 +757,13 @@ class SId extends S {
   @override List<String> get weekdaysShort => const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
   @override String get uncategorized => 'Tanpa kategori';
   @override Map<String, String> get categoryNames => const {
+        'salary': 'Gaji', 'business': 'Usaha', 'freelance': 'Freelance',
+        'investment': 'Investasi', 'dividend': 'Dividen', 'bonus': 'Bonus',
+        'rental_income': 'Pendapatan sewa', 'other_income': 'Pemasukan lain',
         'food': 'Makan & minum', 'transport': 'Transportasi', 'shopping': 'Belanja',
-        'bills': 'Tagihan & utilitas', 'housing': 'Tempat tinggal', 'groceries': 'Kebutuhan dapur',
-        'entertainment': 'Hiburan', 'health': 'Kesehatan', 'education': 'Pendidikan',
-        'travel': 'Perjalanan', 'other_expense': 'Lainnya', 'salary': 'Gaji',
-        'business': 'Usaha', 'investment': 'Investasi', 'gift': 'Hadiah',
-        'refund': 'Pengembalian dana', 'other_income': 'Lainnya',
+        'housing': 'Tempat tinggal', 'utilities': 'Utilitas (listrik, air, internet)', 'entertainment': 'Hiburan',
+        'health': 'Kesehatan', 'education': 'Pendidikan', 'family': 'Keluarga',
+        'travel': 'Perjalanan', 'others': 'Lainnya',
       };
   // Accounts
   @override String get accCash => 'Tunai';
@@ -732,7 +821,7 @@ class SId extends S {
   @override String get acrossAccounts => 'Dari semua akunmu';
   @override String alsoHold(String amounts) => 'Juga: $amounts';
   @override String get remainingBudget => 'Sisa anggaran (bulan ini)';
-  @override String get noBudgetYet => 'Anggaran hadir di Tahap 04';
+  @override String get noBudgetYet => 'Anggaran segera hadir';
   @override String budgetOf(String limit) => 'dari $limit bulan ini';
   @override String get personalFinance => 'Keuangan pribadi';
   @override String get incomeVsExpense => 'Pemasukan vs pengeluaran';
@@ -746,7 +835,7 @@ class SId extends S {
   @override String netCashFlow12(String currency) => 'Arus kas bersih, 12 bulan terakhir · $currency';
   @override String get upcomingPayments => 'Pembayaran mendatang';
   @override String get noUpcoming => 'Belum ada yang jatuh tempo';
-  @override String get noUpcomingMsg => 'Tagihan rutin dan tenggat utang untuk 30 hari ke depan akan tampil di sini.';
+  @override String get noUpcomingMsg => 'Pengeluaran rutin dan tenggat utang 30 hari ke depan tampil di sini.';
   @override String get recurringBill => 'Tagihan rutin';
   @override String get owesYou => 'Berutang padamu';
   @override String get youOweTo => 'Utangmu';
@@ -761,6 +850,93 @@ class SId extends S {
   @override String get vAmountInvalid => 'Masukkan jumlah yang valid';
   @override String get errCurrencyLocked => 'Mata uang tidak bisa diganti karena akun sudah punya transaksi.';
   @override String get errReceivedRequired => 'Isi jumlah yang diterima untuk transfer beda mata uang.';
+
+
+  // Stage 04
+  @override String get comingSoon => 'Segera hadir';
+  @override String get edit => 'Edit';
+  @override String get open => 'Buka';
+  @override String get clear => 'Hapus';
+  @override String get reset => 'Atur ulang';
+  @override String get apply => 'Terapkan';
+  @override String get remove => 'Hapus';
+  @override String get replace => 'Ganti';
+  @override String get incomeCategory => 'Kategori pemasukan';
+  @override String get expenseCategory => 'Kategori pengeluaran';
+  @override String get receivingAccount => 'Akun penerima';
+  @override String get paymentAccount => 'Akun pembayaran';
+  @override String get merchant => 'Merchant / toko';
+  @override String get merchantHint => 'mis. Indomaret, Gojek, Netflix';
+  @override String get description => 'Deskripsi';
+  @override String get descriptionHint => 'Untuk apa?';
+  @override String get notes => 'Catatan';
+  @override String get notesHint => 'Catatan (opsional)';
+  @override String vTooLong(int max) => 'Maksimal $max karakter';
+  @override String get attachment => 'Lampiran';
+  @override String get receiptAttachment => 'Struk / bukti';
+  @override String get addAttachment => 'Tambah foto atau PDF';
+  @override String get attachmentHint => 'JPG, PNG, WebP, HEIC, atau PDF · maks 10 MB · hanya bisa dilihat olehmu';
+  @override String get attachmentSaved => 'Lampiran tersimpan';
+  @override String get attachmentTooLarge => 'Ukuran file lebih dari 10 MB.';
+  @override String get attachmentTypeError => 'Hanya gambar atau file PDF yang diperbolehkan.';
+  @override String get takePhoto => 'Ambil foto';
+  @override String get chooseImage => 'Pilih gambar';
+  @override String get chooseFile => 'Pilih file (PDF atau gambar)';
+  @override String get transactionDetails => 'Detail transaksi';
+  @override String get fromRecurring => 'Dibuat oleh jadwal rutin';
+  // Filters
+  @override String get searchTransactionsHint => 'Cari deskripsi, merchant, catatan';
+  @override String get filtersAndSort => 'Filter & urutan';
+  @override String get allCategories => 'Semua kategori';
+  @override String get anyDate => 'Semua tanggal';
+  @override String get sortBy => 'Urutkan';
+  @override String get newestFirst => 'Terbaru dulu';
+  @override String get oldestFirst => 'Terlama dulu';
+  // Recurring
+  @override String get recurringTransactions => 'Transaksi rutin';
+  @override String get repeat => 'Ulangi';
+  @override String get doesNotRepeat => 'Tidak berulang';
+  @override String get frequency => 'Frekuensi';
+  @override String frequencyName(String f) => switch (f) {
+        'daily' => 'Harian',
+        'weekly' => 'Mingguan',
+        'biweekly' => 'Tiap 2 minggu',
+        'yearly' => 'Tahunan',
+        _ => 'Bulanan',
+      };
+  @override String get firstDate => 'Tanggal pertama';
+  @override String get nextDate => 'Tanggal berikutnya';
+  @override String get endDate => 'Tanggal berakhir';
+  @override String get noEndDate => 'Tanpa tanggal berakhir';
+  @override String nextOn(String date) => 'Berikutnya $date';
+  @override String lastPosted(String date) => 'Terakhir dicatat $date';
+  @override String get recurringAutoNote => 'Setiap jadwal dicatat otomatis pada tanggalnya, walaupun aplikasi tidak dibuka.';
+  @override String get saveRecurring => 'Simpan jadwal';
+  @override String get recurringSaved => 'Jadwal tersimpan.';
+  @override String get recurringPaused => 'Jadwal dijeda.';
+  @override String get recurringResumed => 'Jadwal dilanjutkan.';
+  @override String get recurringCancelled => 'Jadwal dibatalkan.';
+  @override String get recurringDeleted => 'Jadwal dihapus.';
+  @override String get editRecurring => 'Jadwal rutin';
+  @override String get newRecurring => 'Transaksi rutin baru';
+  @override String get recurringIncome => 'Pemasukan rutin';
+  @override String get recurringExpense => 'Pengeluaran rutin';
+  @override String get recurringPageNote => 'Gaji, sewa, langganan… Transaksi yang jatuh tempo dicatat otomatis ke akunmu. Mengganti frekuensi atau tanggal berikutnya akan memulai ulang jadwal dari tanggal itu.';
+  @override String get noRecurring => 'Belum ada transaksi rutin';
+  @override String get noRecurringMsg => 'Buat baru, atau nyalakan "Ulangi" saat menambah pemasukan atau pengeluaran.';
+  @override String get statusActive => 'Aktif';
+  @override String get statusPaused => 'Dijeda';
+  @override String get statusCancelled => 'Dibatalkan';
+  @override String get statusEnded => 'Selesai';
+  @override String get statusFinished => 'Dibatalkan & selesai';
+  @override String get pauseSchedule => 'Jeda';
+  @override String get resumeSchedule => 'Lanjutkan';
+  @override String get cancelSchedule => 'Batalkan jadwal';
+  @override String get cancelScheduleQ => 'Batalkan jadwal ini?';
+  @override String get cancelScheduleMsg => 'Tidak akan ada transaksi baru. Transaksi lama tetap disimpan.';
+  @override String get deleteSchedule => 'Hapus jadwal';
+  @override String get deleteScheduleQ => 'Hapus jadwal ini?';
+  @override String get deleteScheduleMsg => 'Jadwal dihapus. Transaksi yang sudah dibuat tetap disimpan.';
 
   // Errors
   @override String get errNetwork => 'Koneksi bermasalah. Periksa internet lalu coba lagi.';

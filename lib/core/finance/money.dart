@@ -103,6 +103,11 @@ abstract final class Money {
     return (v * factor).roundToDouble() / factor;
   }
 
+  /// Exact decimal string for the database (numeric column). Amounts are
+  /// rounded to the currency's minor unit here and never summed client-side.
+  static String toDb(double amount, String currency) =>
+      amount.toStringAsFixed(decimalsFor(currency) == 0 ? 0 : 2);
+
   /// Plain editable text for an existing amount (no symbol).
   static String toInput(num amount, String currency) =>
       _group(amount.toDouble(), decimalsFor(currency) == 0 ? 0 : 2)

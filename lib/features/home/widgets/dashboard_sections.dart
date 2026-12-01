@@ -408,7 +408,11 @@ class UpcomingPayments extends StatelessWidget {
           icon: Icons.event_note_outlined,
           title: s.noUpcoming,
           message: s.noUpcomingMsg,
-          stage: FeatureStage.budgets,
+          action: TextButton.icon(
+            onPressed: () => context.push(AppRoutes.recurring),
+            icon: const Icon(Icons.event_repeat_rounded),
+            label: Text(s.recurringTransactions),
+          ),
         ),
       );
     }

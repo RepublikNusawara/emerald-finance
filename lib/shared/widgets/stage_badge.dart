@@ -25,8 +25,8 @@ class StageBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     final s = context.s;
-    final name = s.stage(stage);
-    final text = compact
+    final name = stage.isEmpty ? s.comingSoon : s.stage(stage);
+    final text = compact || stage.isEmpty && label == null
         ? name
         : (label == null ? s.comingIn(name) : '$label · $name');
     return Container(

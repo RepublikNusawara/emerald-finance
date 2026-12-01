@@ -21,7 +21,7 @@ class FinanceEvents extends ChangeNotifier {
     'accounts',
     'budgets',
     'debts',
-    'recurring_bills',
+    'recurring_transactions',
   ];
 
   int _revision = 0;
@@ -41,6 +41,13 @@ class FinanceEvents extends ChangeNotifier {
   void _remoteChange() {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 400), changed);
+  }
+
+  Future<void> _processRecurring() async {
+    try {
+      await SupabaseService.require.rpc('process_my_recurring');
+      changed();
+    } catch (_) {/* cron will catch up */}
   }
 
   void _syncSubscription() {
@@ -73,6 +80,8 @@ class FinanceEvents extends ChangeNotifier {
       );
     }
     _channel = channel..subscribe();
+    // Catch up on recurring schedules due while the app was closed.
+    unawaited(_processRecurring());
     changed();
   }
 }

@@ -30,6 +30,7 @@ abstract final class AppRoutes {
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';
   static const String settings = '/settings';
+  static const String recurring = '/recurring';
   static const String changePassword = '/settings/change-password';
 
   /// Nested under [groups]: /groups/:groupId

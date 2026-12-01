@@ -13,8 +13,11 @@ import '../../core/utils/date_labels.dart';
 import '../../shared/widgets/widgets.dart';
 import '../finance/data/finance_events.dart';
 import '../finance/data/finance_repository.dart';
+import '../finance/data/finance_store.dart';
 import '../finance/data/models.dart';
+import '../finance/ui/finance_visuals.dart';
 import '../finance/ui/transaction_tile.dart';
+import 'transaction_filter_sheet.dart';
 
 enum ActivityFilter { all, income, expense, transfer, group }
 
@@ -46,6 +49,7 @@ class _ActivityPageState extends State<ActivityPage> {
   static const _pageSize = 40;
 
   ActivityFilter _filter = ActivityFilter.all;
+  TxnQuery _query = const TxnQuery();
   final _search = TextEditingController();
   Timer? _debounce;
   List<Txn> _items = const [];
@@ -53,6 +57,17 @@ class _ActivityPageState extends State<ActivityPage> {
   bool _loadingMore = false;
   bool _hasMore = true;
   String? _error;
+  int _request = 0;
+
+  TxnQuery get _effective => TxnQuery(
+        type: _filter.type,
+        search: _search.text,
+        categoryId: _query.categoryId,
+        accountId: _query.accountId,
+        from: _query.from,
+        to: _query.to,
+        oldestFirst: _query.oldestFirst,
+      );
 
   @override
   void initState() {
@@ -71,6 +86,7 @@ class _ActivityPageState extends State<ActivityPage> {
 
   Future<void> _reload() async {
     if (!mounted) return;
+    final req = ++_request;
     if (_filter == ActivityFilter.group) {
       setState(() {
         _items = const [];
@@ -85,19 +101,18 @@ class _ActivityPageState extends State<ActivityPage> {
     });
     try {
       final items = await FinanceRepository.transactions(
+        query: _effective,
         limit: _pageSize,
-        type: _filter.type,
-        search: _search.text,
       );
-      if (!mounted) return;
+      if (!mounted || req != _request) return;
       setState(() {
         _items = items;
         _hasMore = items.length == _pageSize;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted && req == _request) setState(() => _error = '$e');
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && req == _request) setState(() => _loading = false);
     }
   }
 
@@ -106,10 +121,9 @@ class _ActivityPageState extends State<ActivityPage> {
     setState(() => _loadingMore = true);
     try {
       final more = await FinanceRepository.transactions(
+        query: _effective,
         limit: _pageSize,
         offset: _items.length,
-        type: _filter.type,
-        search: _search.text,
       );
       if (!mounted) return;
       setState(() {
@@ -128,10 +142,33 @@ class _ActivityPageState extends State<ActivityPage> {
     _debounce = Timer(const Duration(milliseconds: 350), _reload);
   }
 
+  Future<void> _openFilters() async {
+    final result = await TransactionFilterSheet.show(
+      context,
+      query: _query,
+      type: _filter.type,
+    );
+    if (result == null) return;
+    setState(() {
+      _query = result;
+      _items = const [];
+    });
+    _reload();
+  }
+
+  void _setQuery(TxnQuery q) {
+    setState(() {
+      _query = q;
+      _items = const [];
+    });
+    _reload();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final s = context.s;
+    final store = FinanceStore.instance;
 
     // Group rows by day.
     final groups = <DateTime, List<Txn>>{};
@@ -141,18 +178,80 @@ class _ActivityPageState extends State<ActivityPage> {
           .add(t);
     }
 
+    // Active filter chips.
+    final chips = <Widget>[];
+    void chip(String label, TxnQuery cleared) => chips.add(
+          Padding(
+            padding: const EdgeInsets.only(right: AppSpacing.sm),
+            child: InputChip(
+              label: Text(label),
+              onDeleted: () => _setQuery(cleared),
+              shape: StadiumBorder(side: BorderSide(color: p.border)),
+            ),
+          ),
+        );
+    if (_query.categoryId != null) {
+      final c = store.categories
+          .where((c) => c.id == _query.categoryId)
+          .firstOrNull;
+      chip(
+        c == null
+            ? s.category
+            : FinanceVisuals.categoryName(s, slug: c.slug, name: c.name),
+        _query.copyWith(clearCategory: true),
+      );
+    }
+    if (_query.accountId != null) {
+      chip(store.account(_query.accountId)?.name ?? s.accounts,
+          _query.copyWith(clearAccount: true));
+    }
+    if (_query.from != null || _query.to != null) {
+      chip(
+        '${_query.from == null ? '…' : DateLabels.short(_query.from!, s)} – '
+        '${_query.to == null ? '…' : DateLabels.short(_query.to!, s)}',
+        _query.copyWith(clearDates: true),
+      );
+    }
+    if (_query.oldestFirst) {
+      chip(s.oldestFirst, _query.copyWith(oldestFirst: false));
+    }
+
     return PageScaffold(
       title: s.activity,
       largeTitle: true,
+      actions: [
+        IconButton(
+          tooltip: s.recurringTransactions,
+          icon: const Icon(Icons.event_repeat_rounded),
+          onPressed: () => context.push(AppRoutes.recurring),
+        ),
+      ],
       children: [
-        TextField(
-          controller: _search,
-          onChanged: _onSearch,
-          textInputAction: TextInputAction.search,
-          decoration: InputDecoration(
-            hintText: s.searchTransactions,
-            prefixIcon: Icon(Icons.search_rounded, color: p.textTertiary),
-          ),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _search,
+                onChanged: _onSearch,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: s.searchTransactionsHint,
+                  prefixIcon:
+                      Icon(Icons.search_rounded, color: p.textTertiary),
+                ),
+              ),
+            ),
+            AppSpacing.gapSm,
+            Badge(
+              isLabelVisible: _query.hasFilters,
+              smallSize: 10,
+              child: IconButton.filledTonal(
+                tooltip: s.filtersAndSort,
+                onPressed: _openFilters,
+                icon: const Icon(Icons.tune_rounded),
+              ),
+            ),
+          ],
         ),
         AppSpacing.gapLg,
         SingleChildScrollView(
@@ -170,6 +269,10 @@ class _ActivityPageState extends State<ActivityPage> {
                       setState(() {
                         _filter = f;
                         _items = const [];
+                        // A category belongs to one type only.
+                        if (f.type == TxnType.transfer) {
+                          _query = _query.copyWith(clearCategory: true);
+                        }
                       });
                       _reload();
                     },
@@ -179,6 +282,13 @@ class _ActivityPageState extends State<ActivityPage> {
             ],
           ),
         ),
+        if (chips.isNotEmpty) ...[
+          AppSpacing.gapSm,
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(children: chips),
+          ),
+        ],
         AppSpacing.gapXl,
         if (_filter == ActivityFilter.group)
           AppCard(
@@ -197,10 +307,13 @@ class _ActivityPageState extends State<ActivityPage> {
           AppCard(
             child: PlaceholderState(
               icon: Icons.receipt_long_rounded,
-              title: _search.text.isEmpty ? s.noTransactionsYet : s.noResults,
-              message:
-                  _search.text.isEmpty ? s.noTransactionsCta : s.noResultsMsg,
-              action: _search.text.isEmpty
+              title: _search.text.isEmpty && !_query.hasFilters
+                  ? s.noTransactionsYet
+                  : s.noResults,
+              message: _search.text.isEmpty && !_query.hasFilters
+                  ? s.noTransactionsCta
+                  : s.noResultsMsg,
+              action: _search.text.isEmpty && !_query.hasFilters
                   ? FilledButton.icon(
                       onPressed: () => context.push(AppRoutes.addExpense),
                       icon: const Icon(Icons.add_rounded),
@@ -247,7 +360,7 @@ class _ActivityPageState extends State<ActivityPage> {
     final today = DateTime(now.year, now.month, now.day);
     if (d == today) return s.today;
     if (d == today.subtract(const Duration(days: 1))) return s.yesterday;
-    return DateLabels.longDay(d, s);
+    return '${DateLabels.longDay(d, s)} ${d.year}';
   }
 
   static void _noop() {}

@@ -131,6 +131,12 @@ class ProfilePage extends StatelessWidget {
                   onTap: () => context.push(AppRoutes.debts),
                 ),
                 MenuTile(
+                  icon: Icons.event_repeat_rounded,
+                  title: s.recurringTransactions,
+                  color: AppColors.emerald600,
+                  onTap: () => context.push(AppRoutes.recurring),
+                ),
+                MenuTile(
                   icon: Icons.savings_outlined,
                   title: s.savingsGoals,
                   color: AppColors.violet500,
