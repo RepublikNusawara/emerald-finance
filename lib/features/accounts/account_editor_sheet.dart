@@ -38,6 +38,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
   late String _currency;
   bool _saving = false;
   bool _deleting = false;
+  bool _archiving = false;
   String? _error;
 
   bool get _isEdit => widget.account != null;
@@ -90,6 +91,34 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
       setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Future<void> _toggleArchive() async {
+    final s = context.s;
+    final a = widget.account!;
+    if (!a.isArchived) {
+      final ok = await confirmDialog(
+        context,
+        title: s.archiveAccountQ(a.name),
+        message: s.archiveAccountMsg,
+        confirmLabel: s.archive,
+      );
+      if (!ok || !mounted) return;
+    }
+    setState(() => _archiving = true);
+    try {
+      await FinanceRepository.setAccountArchived(a.id, !a.isArchived);
+      FinanceEvents.instance.changed();
+      if (!mounted) return;
+      Navigator.of(context).pop();
+      AppToast.success(
+          context, a.isArchived ? s.accountUnarchived : s.accountArchived);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _archiving = false);
+        AppToast.error(context, '$e');
+      }
     }
   }
 
@@ -158,6 +187,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                   runSpacing: AppSpacing.sm,
                   children: [
                     for (final t in AccountType.values)
+                      if (t != AccountType.other || _type == AccountType.other)
                       ChoiceChip(
                         avatar: Icon(FinanceVisuals.accountIcon(t), size: 18),
                         label: Text(FinanceVisuals.accountTypeName(s, t)),
@@ -218,6 +248,17 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                 ),
                 if (_isEdit) ...[
                   AppSpacing.gapSm,
+                  OutlinedButton.icon(
+                    onPressed: _saving || _deleting || _archiving
+                        ? null
+                        : _toggleArchive,
+                    icon: Icon(widget.account!.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined),
+                    label: Text(widget.account!.isArchived
+                        ? s.unarchiveAccount
+                        : s.archiveAccount),
+                  ),
                   TextButton.icon(
                     onPressed: _saving || _deleting ? null : _delete,
                     style: TextButton.styleFrom(foregroundColor: p.expense),

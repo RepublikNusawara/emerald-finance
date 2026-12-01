@@ -62,6 +62,9 @@ abstract final class FinanceRepository {
         ];
       });
 
+  static Future<void> setAccountArchived(String id, bool archived) => _guard(
+      () => _db.from('accounts').update({'is_archived': archived}).eq('id', id));
+
   static Future<void> saveAccount({
     String? id,
     required String name,
@@ -154,6 +157,8 @@ abstract final class FinanceRepository {
     String? toAccountId,
     String? toCurrency,
     double? transferAmount,
+    double? exchangeRate,
+    String? clientRef,
   }) =>
       _guard(() async {
         final isTransfer = type == TxnType.transfer;
@@ -171,12 +176,51 @@ abstract final class FinanceRepository {
           'transfer_amount': isTransfer
               ? Money.toDb(transferAmount ?? amount, toCurrency ?? currency)
               : null,
+          'exchange_rate': isTransfer && exchangeRate != null
+              ? exchangeRate.toStringAsFixed(8)
+              : null,
         };
         if (id == null) {
-          await _db.from('transactions').insert(data);
+          try {
+            await _db
+                .from('transactions')
+                .insert({...data, 'client_ref': clientRef});
+          } on PostgrestException catch (e) {
+            // Same form submitted twice (double tap / retry): already saved.
+            final dup = e.code == '23505' &&
+                (e.message.contains('client_ref') ||
+                    (e.details?.toString().contains('client_ref') ?? false));
+            if (!dup) rethrow;
+          }
         } else {
           await _db.from('transactions').update(data).eq('id', id);
         }
+      });
+
+  /// A matching transfer saved in the last 10 minutes (possible duplicate).
+  static Future<bool> hasRecentTransfer({
+    required String fromId,
+    required String toId,
+    required double amount,
+    required String currency,
+    required DateTime date,
+  }) =>
+      _guard(() async {
+        final since = DateTime.now()
+            .toUtc()
+            .subtract(const Duration(minutes: 10))
+            .toIso8601String();
+        final rows = await _db
+            .from('transactions')
+            .select('id')
+            .eq('type', 'transfer')
+            .eq('account_id', fromId)
+            .eq('transfer_account_id', toId)
+            .eq('amount', Money.toDb(amount, currency))
+            .eq('occurred_on', _d(date))
+            .gte('created_at', since)
+            .limit(1);
+        return rows.isNotEmpty;
       });
 
   static Future<void> deleteTransaction(Txn txn) => _guard(() async {

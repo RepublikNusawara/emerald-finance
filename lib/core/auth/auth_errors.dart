@@ -44,9 +44,11 @@ abstract final class AuthErrors {
     if (error is PostgrestException) {
       final m = error.message;
       if (m.contains('Currency cannot change')) return t.errCurrencyLocked;
-      if (m.contains('Received amount is required')) {
+      if (m.contains('Received amount is required') ||
+          m.contains('Exchange rate is required')) {
         return t.errReceivedRequired;
       }
+      if (m.contains('Account is archived')) return t.errAccountArchived;
       return t.errSaveFailed;
     }
     if (error is StorageException) {

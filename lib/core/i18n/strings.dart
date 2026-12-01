@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.4.0';
+  String get appVersion => 'v0.5.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -311,7 +311,7 @@ class S {
   String get saveTransfer => 'Save transfer';
   String get amountSent => 'Amount sent';
   String amountReceived(String currency) => 'Amount received ($currency)';
-  String get crossCurrencyNote => 'Accounts use different currencies, so enter exactly what arrived.';
+  String get crossCurrencyNote => 'These accounts use different currencies. Enter the exchange rate (or the amount received) — it is required.';
   String get transferNotIncomeNote => 'Transfers between your own accounts are never counted as income or expenses.';
   String get transferNeedsTwo => 'You need at least two accounts to make a transfer.';
   String get selectAccount => 'Select an account';
@@ -453,6 +453,34 @@ class S {
   String get deleteSchedule => 'Delete schedule';
   String get deleteScheduleQ => 'Delete this schedule?';
   String get deleteScheduleMsg => 'The schedule is removed. Transactions it already created are kept.';
+
+
+  // ---------------------------------------------------------------- Stage 05
+  String get combinedByCurrency => 'Combined balance by currency';
+  String accountsCount(int n) => n == 1 ? '1 account' : '$n accounts';
+  String get currentBalance => 'Current balance';
+  String openingBalanceIs(String v) => 'Opening balance $v';
+  String get accountTransactions => 'Transactions in this account';
+  String get noAccountTransactions => 'Income, expenses and transfers for this account will appear here.';
+  String get accountNotFound => 'Account not found.';
+  String get archive => 'Archive';
+  String get archived => 'Archived';
+  String get archivedAccounts => 'Archived accounts';
+  String get archiveAccount => 'Archive account';
+  String get unarchiveAccount => 'Restore account';
+  String archiveAccountQ(String name) => 'Archive "$name"?';
+  String get archiveAccountMsg => 'It is hidden from pickers and totals and can\'t receive new transactions. History is kept and you can restore it anytime.';
+  String get accountArchived => 'Account archived.';
+  String get accountUnarchived => 'Account restored.';
+  String get archivedAccountNote => 'This account is archived. It is excluded from totals and can\'t receive new transactions.';
+  String get noActiveAccounts => 'All accounts are archived';
+  String get noActiveAccountsMsg => 'Restore an archived account or add a new one.';
+  String exchangeRateLabel(String from, String to) => 'Exchange rate (1 $from = ? $to)';
+  String get vRateRequired => 'Enter the exchange rate';
+  String get duplicateTransferQ => 'Possible duplicate';
+  String get duplicateTransferMsg => 'An identical transfer (same accounts, amount and date) was saved a few minutes ago. Save another one?';
+  String get saveAnyway => 'Save anyway';
+  String get errAccountArchived => 'This account is archived. Restore it to add transactions.';
 
   // ---------------------------------------------------------------- Errors
   String get errNetwork => 'Network problem. Check your connection and try again.';
@@ -703,7 +731,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.4.0';
+  @override String get appVersion => 'v0.5.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -795,7 +823,7 @@ class SId extends S {
   @override String get saveTransfer => 'Simpan transfer';
   @override String get amountSent => 'Jumlah dikirim';
   @override String amountReceived(String currency) => 'Jumlah diterima ($currency)';
-  @override String get crossCurrencyNote => 'Mata uang kedua akun berbeda, jadi isi jumlah yang benar-benar diterima.';
+  @override String get crossCurrencyNote => 'Mata uang kedua akun berbeda. Isi kurs (atau jumlah yang diterima) — wajib diisi.';
   @override String get transferNotIncomeNote => 'Transfer antar akunmu sendiri tidak pernah dihitung sebagai pemasukan atau pengeluaran.';
   @override String get transferNeedsTwo => 'Kamu perlu minimal dua akun untuk transfer.';
   @override String get selectAccount => 'Pilih akun';
@@ -937,6 +965,34 @@ class SId extends S {
   @override String get deleteSchedule => 'Hapus jadwal';
   @override String get deleteScheduleQ => 'Hapus jadwal ini?';
   @override String get deleteScheduleMsg => 'Jadwal dihapus. Transaksi yang sudah dibuat tetap disimpan.';
+
+
+  // Stage 05
+  @override String get combinedByCurrency => 'Total saldo per mata uang';
+  @override String accountsCount(int n) => '$n akun';
+  @override String get currentBalance => 'Saldo saat ini';
+  @override String openingBalanceIs(String v) => 'Saldo awal $v';
+  @override String get accountTransactions => 'Transaksi di akun ini';
+  @override String get noAccountTransactions => 'Pemasukan, pengeluaran, dan transfer akun ini akan tampil di sini.';
+  @override String get accountNotFound => 'Akun tidak ditemukan.';
+  @override String get archive => 'Arsipkan';
+  @override String get archived => 'Diarsipkan';
+  @override String get archivedAccounts => 'Akun diarsipkan';
+  @override String get archiveAccount => 'Arsipkan akun';
+  @override String get unarchiveAccount => 'Pulihkan akun';
+  @override String archiveAccountQ(String name) => 'Arsipkan "$name"?';
+  @override String get archiveAccountMsg => 'Akun disembunyikan dari pilihan dan total, serta tidak bisa menerima transaksi baru. Riwayat tetap tersimpan dan bisa dipulihkan kapan saja.';
+  @override String get accountArchived => 'Akun diarsipkan.';
+  @override String get accountUnarchived => 'Akun dipulihkan.';
+  @override String get archivedAccountNote => 'Akun ini diarsipkan. Tidak dihitung dalam total dan tidak bisa menerima transaksi baru.';
+  @override String get noActiveAccounts => 'Semua akun diarsipkan';
+  @override String get noActiveAccountsMsg => 'Pulihkan akun yang diarsipkan atau tambah akun baru.';
+  @override String exchangeRateLabel(String from, String to) => 'Kurs (1 $from = ? $to)';
+  @override String get vRateRequired => 'Isi kurs';
+  @override String get duplicateTransferQ => 'Mungkin dobel';
+  @override String get duplicateTransferMsg => 'Transfer yang sama persis (akun, jumlah, dan tanggal sama) baru saja disimpan beberapa menit lalu. Simpan lagi?';
+  @override String get saveAnyway => 'Tetap simpan';
+  @override String get errAccountArchived => 'Akun ini diarsipkan. Pulihkan dulu untuk menambah transaksi.';
 
   // Errors
   @override String get errNetwork => 'Koneksi bermasalah. Periksa internet lalu coba lagi.';

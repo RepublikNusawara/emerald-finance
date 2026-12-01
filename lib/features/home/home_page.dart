@@ -161,6 +161,8 @@ class _HomePageState extends State<HomePage> {
                     AppSpacing.gapLg,
                     BalanceCard(data: d, rangeLabel: _range.label(s)),
                     AppSpacing.gapLg,
+                    const AccountsStrip(),
+                    AppSpacing.gapLg,
                     if (_loading && d == null)
                       const AsyncStateView(
                           loading: true, error: null, onRetry: _noop)

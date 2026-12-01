@@ -7,11 +7,20 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/widgets.dart';
 import '../finance/data/finance_store.dart';
+import '../finance/data/models.dart';
 import '../finance/ui/finance_visuals.dart';
+import 'account_detail_page.dart';
 import 'account_editor_sheet.dart';
 
-class AccountsPage extends StatelessWidget {
+class AccountsPage extends StatefulWidget {
   const AccountsPage({super.key});
+
+  @override
+  State<AccountsPage> createState() => _AccountsPageState();
+}
+
+class _AccountsPageState extends State<AccountsPage> {
+  bool _showArchived = false;
 
   @override
   Widget build(BuildContext context) {
@@ -20,8 +29,10 @@ class AccountsPage extends StatelessWidget {
       listenable: store,
       builder: (context, _) {
         final s = context.s;
-        final accounts = store.accounts;
+        final active = store.activeAccounts;
+        final archived = store.accounts.where((a) => a.isArchived).toList();
         final currencies = store.currencies;
+
         return PageScaffold(
           title: s.accounts,
           bottom: LoadingButton(
@@ -32,13 +43,13 @@ class AccountsPage extends StatelessWidget {
           children: [
             if (!store.isLoaded && store.error == null)
               const AsyncStateView(loading: true, error: null, onRetry: _noop)
-            else if (store.error != null && accounts.isEmpty)
+            else if (store.error != null && store.accounts.isEmpty)
               AsyncStateView(
                 loading: false,
                 error: store.error,
                 onRetry: store.load,
               )
-            else if (accounts.isEmpty)
+            else if (store.accounts.isEmpty)
               AppCard(
                 child: PlaceholderState(
                   icon: Icons.account_balance_wallet_outlined,
@@ -53,45 +64,70 @@ class AccountsPage extends StatelessWidget {
               )
             else ...[
               // One total per currency — never summed across currencies.
-              SectionHeader(title: s.totalPerCurrency),
-              Wrap(
-                spacing: AppSpacing.md,
-                runSpacing: AppSpacing.md,
-                children: [
-                  for (final c in currencies)
-                    _CurrencyTotal(
-                      currency: c,
-                      total: accounts
-                          .where((a) => a.currency == c && !a.isArchived)
-                          .fold(0.0, (t, a) => t + a.balance),
-                    ),
-                ],
-              ),
-              AppSpacing.gapXl,
-              SectionHeader(title: s.allAccounts),
-              MenuGroup(
-                children: [
-                  for (final a in accounts)
-                    MenuTile(
-                      icon: FinanceVisuals.accountIcon(a.type),
-                      title: a.name,
-                      subtitle:
-                          '${FinanceVisuals.accountTypeName(s, a.type)} · ${a.currency}',
-                      trailing: Text(
-                        Money.format(a.balance, a.currency),
-                        style: AppTypography.amount(
-                          size: 15,
-                          weight: FontWeight.w700,
-                          color: a.balance < 0
-                              ? context.palette.expense
-                              : context.palette.textPrimary,
-                        ),
+              if (currencies.isNotEmpty) ...[
+                SectionHeader(title: s.combinedByCurrency),
+                Wrap(
+                  spacing: AppSpacing.md,
+                  runSpacing: AppSpacing.md,
+                  children: [
+                    for (final c in currencies)
+                      _CurrencyTotal(
+                        currency: c,
+                        count: active.where((a) => a.currency == c).length,
+                        total: active
+                            .where((a) => a.currency == c)
+                            .fold(0.0, (t, a) => t + a.balance),
                       ),
-                      onTap: () =>
-                          AccountEditorSheet.show(context, account: a),
+                  ],
+                ),
+                AppSpacing.gapXl,
+              ],
+              SectionHeader(title: s.allAccounts),
+              if (active.isEmpty)
+                AppCard(
+                  child: PlaceholderState(
+                    compact: true,
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: s.noActiveAccounts,
+                    message: s.noActiveAccountsMsg,
+                  ),
+                )
+              else
+                MenuGroup(
+                  children: [for (final a in active) _AccountTile(account: a)],
+                ),
+              if (archived.isNotEmpty) ...[
+                AppSpacing.gapXl,
+                InkWell(
+                  borderRadius: AppRadius.mdAll,
+                  onTap: () => setState(() => _showArchived = !_showArchived),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${s.archivedAccounts} (${archived.length})',
+                            style: context.text.titleLarge,
+                          ),
+                        ),
+                        Icon(_showArchived
+                            ? Icons.expand_less_rounded
+                            : Icons.expand_more_rounded),
+                      ],
                     ),
+                  ),
+                ),
+                if (_showArchived) ...[
+                  AppSpacing.gapSm,
+                  MenuGroup(
+                    children: [
+                      for (final a in archived) _AccountTile(account: a),
+                    ],
+                  ),
                 ],
-              ),
+              ],
             ],
           ],
         );
@@ -102,14 +138,51 @@ class AccountsPage extends StatelessWidget {
   static void _noop() {}
 }
 
-class _CurrencyTotal extends StatelessWidget {
-  const _CurrencyTotal({required this.currency, required this.total});
+class _AccountTile extends StatelessWidget {
+  const _AccountTile({required this.account});
 
-  final String currency;
-  final double total;
+  final Account account;
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
+    final p = context.palette;
+    final a = account;
+    return MenuTile(
+      icon: FinanceVisuals.accountIcon(a.type),
+      color: a.isArchived ? p.textTertiary : null,
+      title: a.name,
+      subtitle: '${FinanceVisuals.accountTypeName(s, a.type)} · ${a.currency}'
+          '${a.isArchived ? ' · ${s.archived}' : ''}',
+      trailing: Text(
+        Money.format(a.balance, a.currency),
+        style: AppTypography.amount(
+          size: 15,
+          weight: FontWeight.w700,
+          color: a.isArchived
+              ? p.textTertiary
+              : (a.balance < 0 ? p.expense : p.textPrimary),
+        ),
+      ),
+      onTap: () => AccountDetailPage.open(context, a.id),
+    );
+  }
+}
+
+class _CurrencyTotal extends StatelessWidget {
+  const _CurrencyTotal({
+    required this.currency,
+    required this.total,
+    required this.count,
+  });
+
+  final String currency;
+  final double total;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
     return ConstrainedBox(
       constraints: const BoxConstraints(minWidth: 150),
       child: AppCard(
@@ -127,6 +200,8 @@ class _CurrencyTotal extends StatelessWidget {
                     : context.palette.textPrimary,
               ),
             ),
+            const SizedBox(height: AppSpacing.xxs),
+            Text(s.accountsCount(count), style: context.text.bodySmall),
           ],
         ),
       ),

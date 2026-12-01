@@ -12,7 +12,9 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../accounts/account_detail_page.dart';
 import '../../accounts/account_editor_sheet.dart';
+import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
 import '../../finance/ui/finance_visuals.dart';
 
@@ -509,6 +511,91 @@ class OnboardingCard extends StatelessWidget {
           label: Text(hasAccounts ? s.addTransaction : s.addFirstAccount),
         ),
       ),
+    );
+  }
+}
+
+/// Horizontal strip of active accounts with their own balances.
+class AccountsStrip extends StatelessWidget {
+  const AccountsStrip({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final store = FinanceStore.instance;
+    return ListenableBuilder(
+      listenable: store,
+      builder: (context, _) {
+        final s = context.s;
+        final p = context.palette;
+        final accounts = store.activeAccounts;
+        if (accounts.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SectionHeader(
+              title: s.accounts,
+              actionLabel: s.seeAll,
+              onAction: () => context.push(AppRoutes.accounts),
+            ),
+            SizedBox(
+              height: 104,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                clipBehavior: Clip.none,
+                itemCount: accounts.length,
+                separatorBuilder: (_, __) => AppSpacing.gapMd,
+                itemBuilder: (context, i) {
+                  final a = accounts[i];
+                  return SizedBox(
+                    width: 168,
+                    child: AppCard(
+                      padding: const EdgeInsets.all(AppSpacing.md),
+                      onTap: () => AccountDetailPage.open(context, a.id),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(FinanceVisuals.accountIcon(a.type),
+                                  size: 18, color: context.colors.primary),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(a.name,
+                                    style: context.text.titleSmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              Money.format(a.balance, a.currency),
+                              style: AppTypography.amount(
+                                size: 17,
+                                color: a.balance < 0
+                                    ? p.expense
+                                    : p.textPrimary,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '${FinanceVisuals.accountTypeName(s, a.type)} · ${a.currency}',
+                            style: context.text.labelSmall,
+                            maxLines: 1,
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

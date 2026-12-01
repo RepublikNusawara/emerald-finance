@@ -13,10 +13,19 @@ import 'finance_visuals.dart';
 
 /// One transaction row: icon · description · category/account · date · amount.
 class TransactionTile extends StatelessWidget {
-  const TransactionTile({super.key, required this.txn, this.showDate = true});
+  const TransactionTile({
+    super.key,
+    required this.txn,
+    this.showDate = true,
+    this.perspectiveAccountId,
+  });
 
   final Txn txn;
   final bool showDate;
+
+  /// When shown inside an account page, transfers display as money out (−)
+  /// or money in (+) for that account.
+  final String? perspectiveAccountId;
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +59,12 @@ class TransactionTile extends StatelessWidget {
     final amountText = switch (t.type) {
       TxnType.income => Money.format(t.amount, t.currency, signed: true),
       TxnType.expense => Money.format(-t.amount, t.currency),
-      TxnType.transfer => Money.format(t.amount, t.currency),
+      TxnType.transfer => perspectiveAccountId == null
+          ? Money.format(t.amount, t.currency)
+          : perspectiveAccountId == t.toAccount?.id
+              ? Money.format(t.transferAmount ?? t.amount,
+                  t.toAccount!.currency, signed: true)
+              : Money.format(-t.amount, t.currency),
     };
 
     return InkWell(

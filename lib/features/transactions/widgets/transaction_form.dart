@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/feature_stages.dart';
@@ -25,7 +27,11 @@ class TransactionForm extends StatefulWidget {
     required this.kind,
     this.existing,
     this.startRepeating = false,
+    this.initialAccountId,
   });
+
+  /// Pre-selects the (source) account, e.g. when opened from an account page.
+  final String? initialAccountId;
 
   final TxnType kind;
 
@@ -51,6 +57,11 @@ class _TransactionFormState extends State<TransactionForm> {
   final _store = FinanceStore.instance;
   late final TextEditingController _amount;
   late final TextEditingController _received;
+  late final TextEditingController _rate;
+
+  /// Idempotency key: the same form can only ever create one transaction.
+  final String _clientRef = _uuidV4();
+  bool _syncingFx = false;
   late final TextEditingController _description;
   late final TextEditingController _merchant;
   late final TextEditingController _notes;
@@ -76,7 +87,7 @@ class _TransactionFormState extends State<TransactionForm> {
     super.initState();
     final e = widget.existing;
     _date = e?.date ?? DateTime.now();
-    _accountId = e?.account?.id ?? _defaultAccountId();
+    _accountId = e?.account?.id ?? widget.initialAccountId ?? _defaultAccountId();
     _toAccountId = e?.toAccount?.id;
     _categoryId = e?.category?.id;
     _amount = TextEditingController(
@@ -86,11 +97,61 @@ class _TransactionFormState extends State<TransactionForm> {
           ? ''
           : Money.toInput(e!.transferAmount!, e.toAccount!.currency),
     );
+    _rate = TextEditingController(
+      text: e?.exchangeRate == null ? '' : _fmtRate(e!.exchangeRate!),
+    );
+    _amount.addListener(() => _syncFx(fromRate: true));
+    _rate.addListener(() => _syncFx(fromRate: true));
+    _received.addListener(() => _syncFx(fromRate: false));
     _description = TextEditingController(text: e?.description ?? '');
     _merchant = TextEditingController(text: e?.merchant ?? '');
     _notes = TextEditingController(text: e?.notes ?? '');
     _repeat = widget.startRepeating && _canRepeat;
     _store.addListener(_onStore);
+  }
+
+  static String _uuidV4() {
+    final r = math.Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+        '${h.substring(16, 20)}-${h.substring(20)}';
+  }
+
+  static String _fmtRate(double v) {
+    var t = v.toStringAsFixed(8);
+    t = t.replaceFirst(RegExp(r'\.?0+$'), '');
+    return t;
+  }
+
+  static double? _parseRate(String v) {
+    final t = v.trim().replaceAll(',', '.');
+    final d = double.tryParse(t);
+    return d == null || d <= 0 ? null : d;
+  }
+
+  /// Keeps "exchange rate" and "amount received" consistent.
+  void _syncFx({required bool fromRate}) {
+    if (_syncingFx || !_crossCurrency) return;
+    final sent = Money.parse(_amount.text, _currency);
+    if (sent == null) return;
+    _syncingFx = true;
+    final toCur = _toAccount!.currency;
+    if (fromRate) {
+      final rate = _parseRate(_rate.text);
+      if (rate != null) {
+        final dec = Money.decimalsFor(toCur);
+        final received = (sent * rate * math.pow(10, dec)).round() /
+            math.pow(10, dec);
+        _received.text = Money.toInput(received, toCur);
+      }
+    } else {
+      final received = Money.parse(_received.text, toCur);
+      if (received != null) _rate.text = _fmtRate(received / sent);
+    }
+    _syncingFx = false;
   }
 
   String? _defaultAccountId() {
@@ -108,6 +169,7 @@ class _TransactionFormState extends State<TransactionForm> {
     _store.removeListener(_onStore);
     _amount.dispose();
     _received.dispose();
+    _rate.dispose();
     _description.dispose();
     _merchant.dispose();
     _notes.dispose();
@@ -170,6 +232,26 @@ class _TransactionFormState extends State<TransactionForm> {
           notes: _notes.text,
         );
       } else {
+        // Possible accidental duplicate transfer?
+        if (_kind == TxnType.transfer && !_isEdit) {
+          final dup = await FinanceRepository.hasRecentTransfer(
+            fromId: _accountId!,
+            toId: _toAccountId!,
+            amount: amount,
+            currency: _currency,
+            date: _date,
+          );
+          if (dup) {
+            if (!mounted) return;
+            final go = await confirmDialog(
+              context,
+              title: s.duplicateTransferQ,
+              message: s.duplicateTransferMsg,
+              confirmLabel: s.saveAnyway,
+            );
+            if (!go) return;
+          }
+        }
         final oldPath = widget.existing?.attachmentPath;
         if (_newAttachment != null) {
           uploaded = await FinanceRepository.uploadAttachment(
@@ -195,6 +277,8 @@ class _TransactionFormState extends State<TransactionForm> {
           transferAmount: _crossCurrency
               ? Money.parse(_received.text, _toAccount!.currency)
               : null,
+          exchangeRate: _crossCurrency ? _parseRate(_rate.text) : null,
+          clientRef: _clientRef,
         );
         uploaded = null; // saved — keep the file
         if (oldPath != null && oldPath != path) {
@@ -428,7 +512,10 @@ class _TransactionFormState extends State<TransactionForm> {
                   initialValue: _toAccountId,
                   searchable: false,
                   options: _accountOptions(s, exclude: _accountId),
-                  onChanged: (v) => setState(() => _toAccountId = v),
+                  onChanged: (v) => setState(() {
+                    _toAccountId = v;
+                    _syncFx(fromRate: true);
+                  }),
                   validator: (v) => v == null ? s.selectAccount : null,
                 ),
                 if (_store.activeAccounts.length < 2) ...[
@@ -437,10 +524,24 @@ class _TransactionFormState extends State<TransactionForm> {
                 ],
                 if (_crossCurrency) ...[
                   AppSpacing.gapLg,
+                  InlineMessage.info(s.crossCurrencyNote),
+                  AppSpacing.gapLg,
+                  AppTextField(
+                    label: s.exchangeRateLabel(
+                        _account!.currency, _toAccount!.currency),
+                    controller: _rate,
+                    hint: '0',
+                    icon: Icons.currency_exchange_rounded,
+                    keyboardType:
+                        const TextInputType.numberWithOptions(decimal: true),
+                    validator: (v) =>
+                        _parseRate(v ?? '') == null ? s.vRateRequired : null,
+                  ),
+                  AppSpacing.gapLg,
                   AppTextField(
                     label: s.amountReceived(_toAccount!.currency),
                     controller: _received,
-                    icon: Icons.currency_exchange_rounded,
+                    icon: Icons.call_received_rounded,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
                     validator: (v) =>
@@ -448,8 +549,6 @@ class _TransactionFormState extends State<TransactionForm> {
                             ? s.vAmountInvalid
                             : null,
                   ),
-                  AppSpacing.gapXs,
-                  Text(s.crossCurrencyNote, style: context.text.bodySmall),
                 ],
                 AppSpacing.gapSm,
                 Text(s.transferNotIncomeNote, style: context.text.bodySmall),
@@ -565,7 +664,7 @@ class _TransactionFormState extends State<TransactionForm> {
                 ),
               ),
 
-              if (!repeating) ...[
+              if (!repeating && _kind != TxnType.transfer) ...[
                 AppSpacing.gapSm,
                 AttachmentPicker(
                   label: _kind == TxnType.expense
