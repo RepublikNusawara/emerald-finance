@@ -1,4 +1,4 @@
-# Nayara — personal & shared finance app (Flutter + Supabase)
+# NUSFIN by Nusawara — Finance Made Simple. (Flutter + Supabase)
 
 Premium personal finance + shared expenses (Splitwise / Settle Up style).
 Flutter · Supabase · PostgreSQL. **Stage 01 = structure, design system,

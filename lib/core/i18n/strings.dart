@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => '0.2.1 · Stage 02';
+  String get appVersion => 'v0.2.2';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -509,7 +509,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => '0.2.1 · Tahap 02';
+  @override String get appVersion => 'v0.2.2';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';

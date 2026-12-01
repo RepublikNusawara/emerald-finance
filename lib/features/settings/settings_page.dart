@@ -248,9 +248,9 @@ class _SettingsPageState extends State<SettingsPage> {
               children: [
                 MenuTile(
                   icon: Icons.info_outline_rounded,
-                  title: AppInfo.name,
-                  subtitle: s.appVersion,
-                  color: p.textSecondary,
+                  leading: const BrandLogo(size: 40),
+                  title: '${AppInfo.name} ${AppInfo.byline}',
+                  subtitle: '${AppInfo.tagline}  ·  ${s.appVersion}',
                 ),
                 MenuTile(
                   icon: Icons.cloud_outlined,

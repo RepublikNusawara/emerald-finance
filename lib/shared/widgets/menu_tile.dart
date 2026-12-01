@@ -14,8 +14,11 @@ class MenuTile extends StatelessWidget {
     this.color,
     this.trailing,
     this.onTap,
+    this.leading,
   });
 
+  /// Optional custom leading widget (replaces the tinted icon), e.g. a logo.
+  final Widget? leading;
   final IconData icon;
   final String title;
   final String? subtitle;
@@ -36,7 +39,8 @@ class MenuTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            IconBadge(icon: icon, color: color ?? context.colors.primary),
+            leading ??
+                IconBadge(icon: icon, color: color ?? context.colors.primary),
             AppSpacing.gapMd,
             Expanded(
               child: Column(

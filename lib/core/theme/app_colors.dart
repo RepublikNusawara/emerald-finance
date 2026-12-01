@@ -32,6 +32,9 @@ abstract final class AppColors {
   static const Color gray500 = Color(0xFF667085);
   static const Color gray600 = Color(0xFF475467);
 
+  // Brand accent (NUSFIN logo)
+  static const Color gold = Color(0xFFE8B84A);
+
   // Semantic
   static const Color red500 = Color(0xFFEF4444);
   static const Color red400 = Color(0xFFF87171);

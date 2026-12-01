@@ -74,27 +74,18 @@ class _BrandMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    return Column(
       children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            borderRadius: AppRadius.mdAll,
-            gradient: const LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [AppColors.emerald400, AppColors.emerald700],
-            ),
-            boxShadow: AppShadows.raised(AppColors.emerald600.faded(0.35)),
-          ),
-          child: const Icon(
-            Icons.account_balance_wallet_rounded,
-            color: AppColors.white,
+        const BrandLogo(size: 104),
+        AppSpacing.gapMd,
+        Text(
+          AppInfo.tagline,
+          textAlign: TextAlign.center,
+          style: context.text.titleSmall?.copyWith(
+            color: AppColors.gold,
+            letterSpacing: 0.4,
           ),
         ),
-        AppSpacing.gapMd,
-        Text(AppInfo.name, style: context.text.titleLarge),
       ],
     );
   }

@@ -45,13 +45,13 @@ for name, block in (
         print(f"{name}: release lint disabled")
 
 # ---------------------------------------------------------------------------
-# App display name ("Nayara") for Android launcher and the web app.
+# App display name ("NUSFIN") for Android launcher and the web app.
 # Internal package ids stay emerald_finance / com.emeraldfinance.
 # ---------------------------------------------------------------------------
 import json
 import re
 
-APP_NAME = "Nayara"
+APP_NAME = "NUSFIN"
 
 manifest = pathlib.Path("android/app/src/main/AndroidManifest.xml")
 xml = manifest.read_text()
@@ -63,7 +63,7 @@ if index.exists():
     html = index.read_text()
     html = re.sub(r"<title>.*?</title>", f"<title>{APP_NAME}</title>", html, flags=re.S)
     html = re.sub(r'(name="apple-mobile-web-app-title" content=")[^"]*"', rf'\g<1>{APP_NAME}"', html)
-    html = re.sub(r'(name="description" content=")[^"]*"', r'\g<1>Nayara — personal & shared finance."', html)
+    html = re.sub(r'(name="description" content=")[^"]*"', r'\g<1>NUSFIN by Nusawara — Finance Made Simple."', html)
     index.write_text(html)
 
 web_manifest = pathlib.Path("web/manifest.json")
@@ -71,9 +71,28 @@ if web_manifest.exists():
     data = json.loads(web_manifest.read_text())
     data["name"] = APP_NAME
     data["short_name"] = APP_NAME
-    data["description"] = "Nayara — personal & shared finance."
+    data["description"] = "NUSFIN by Nusawara — Finance Made Simple."
     data["theme_color"] = "#059669"
     data["background_color"] = "#0B1426"
     web_manifest.write_text(json.dumps(data, indent=2))
 
 print("App name set to", APP_NAME)
+
+# ---------------------------------------------------------------------------
+# Launcher / web icons from tool/branding (generated from the NUSFIN logo).
+# ---------------------------------------------------------------------------
+import shutil
+
+brand = pathlib.Path("tool/branding")
+for density in ("mdpi", "hdpi", "xhdpi", "xxhdpi", "xxxhdpi"):
+    target = pathlib.Path(f"android/app/src/main/res/mipmap-{density}/ic_launcher.png")
+    if target.parent.exists():
+        shutil.copyfile(brand / "android" / f"ic_launcher_{density}.png", target)
+
+if pathlib.Path("web").exists():
+    pathlib.Path("web/icons").mkdir(exist_ok=True)
+    for name in ("Icon-192.png", "Icon-512.png", "Icon-maskable-192.png", "Icon-maskable-512.png"):
+        shutil.copyfile(brand / "web" / name, pathlib.Path("web/icons") / name)
+    shutil.copyfile(brand / "web" / "favicon.png", "web/favicon.png")
+
+print("Icons installed")
