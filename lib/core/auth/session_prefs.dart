@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract final class SessionPrefs {
   static const _rememberKey = 'remember_session';
   static const _themeKey = 'theme_mode';
+  static const _languageKey = 'language';
 
   static SharedPreferences? _prefs;
 
@@ -20,4 +21,9 @@ abstract final class SessionPrefs {
 
   static Future<void> setThemeMode(String value) async =>
       _prefs?.setString(_themeKey, value);
+
+  static String? get language => _prefs?.getString(_languageKey);
+
+  static Future<void> setLanguage(String value) async =>
+      _prefs?.setString(_languageKey, value);
 }

@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../core/services/supabase_service.dart';
 import 'profile.dart';
+import '../../../core/i18n/locale_controller.dart';
 
 /// All reads/writes of the signed-in user's profile.
 /// RLS guarantees a user can only ever touch their own row.
@@ -15,7 +16,7 @@ abstract final class ProfileRepository {
 
   static String get _uid {
     final id = _db.auth.currentUser?.id;
-    if (id == null) throw StateError('You are not signed in.');
+    if (id == null) throw StateError(currentStrings.errNotSignedIn);
     return id;
   }
 

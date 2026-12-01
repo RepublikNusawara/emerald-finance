@@ -6,6 +6,7 @@ import '../../../core/auth/auth_errors.dart';
 import '../../../core/theme/theme_controller.dart';
 import 'profile.dart';
 import 'profile_repository.dart';
+import '../../../core/i18n/locale_controller.dart';
 
 /// Signed-in user's profile, shared by every screen.
 class ProfileController extends ChangeNotifier {
@@ -30,6 +31,7 @@ class ProfileController extends ChangeNotifier {
       _set(await ProfileRepository.fetch());
       ThemeController.instance
           .setMode(ThemeController.parse(_profile!.themeMode));
+      LocaleController.instance.setLanguage(_profile!.language);
     } catch (e) {
       _error = AuthErrors.message(e);
     } finally {
@@ -42,6 +44,9 @@ class ProfileController extends ChangeNotifier {
   Future<void> save(Map<String, dynamic> changes) async {
     try {
       _set(await ProfileRepository.update(changes));
+      if (changes.containsKey('language')) {
+        LocaleController.instance.setLanguage(_profile!.language);
+      }
       notifyListeners();
     } catch (e) {
       throw AuthErrors.message(e);

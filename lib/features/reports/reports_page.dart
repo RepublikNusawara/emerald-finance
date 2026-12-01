@@ -4,6 +4,7 @@ import '../../core/constants/feature_stages.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/i18n/locale_controller.dart';
 
 enum ReportPeriod { week, month, year }
 
@@ -20,16 +21,17 @@ class _ReportsPageState extends State<ReportsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     return PageScaffold(
-      title: 'Reports',
+      title: s.reports,
       largeTitle: true,
       children: [
         SegmentedButton<ReportPeriod>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: ReportPeriod.week, label: Text('Week')),
-            ButtonSegment(value: ReportPeriod.month, label: Text('Month')),
-            ButtonSegment(value: ReportPeriod.year, label: Text('Year')),
+          segments: [
+            ButtonSegment(value: ReportPeriod.week, label: Text(s.week)),
+            ButtonSegment(value: ReportPeriod.month, label: Text(s.month)),
+            ButtonSegment(value: ReportPeriod.year, label: Text(s.year)),
           ],
           selected: {_period},
           onSelectionChanged: (s) => setState(() => _period = s.first),
@@ -41,7 +43,7 @@ class _ReportsPageState extends State<ReportsPage> {
           children: [
             Expanded(
               child: StatTile(
-                label: 'Income',
+                label: s.income,
                 icon: Icons.trending_up_rounded,
                 color: p.income,
               ),
@@ -49,7 +51,7 @@ class _ReportsPageState extends State<ReportsPage> {
             AppSpacing.gapMd,
             Expanded(
               child: StatTile(
-                label: 'Expenses',
+                label: s.expenses,
                 icon: Icons.trending_down_rounded,
                 color: p.expense,
               ),
@@ -57,10 +59,10 @@ class _ReportsPageState extends State<ReportsPage> {
           ],
         ),
         AppSpacing.gapXl,
-        const SectionHeader(title: 'Cash flow'),
+        SectionHeader(title: s.cashFlow),
         const AppCard(child: ChartPlaceholder(height: 180)),
         AppSpacing.gapXl,
-        const SectionHeader(title: 'By category'),
+        SectionHeader(title: s.byCategory),
         const AppCard(
           padding: EdgeInsets.all(AppSpacing.xl),
           child: ChartPlaceholder(
@@ -69,7 +71,7 @@ class _ReportsPageState extends State<ReportsPage> {
           ),
         ),
         AppSpacing.gapXl,
-        const SectionHeader(title: 'Net worth trend'),
+        SectionHeader(title: s.netWorthTrend),
         const AppCard(
           child: ChartPlaceholder(type: ChartPlaceholderType.line, height: 160),
         ),

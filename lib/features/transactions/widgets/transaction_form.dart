@@ -7,6 +7,7 @@ import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../shared/widgets/widgets.dart';
 import '../../profile/data/profile_controller.dart';
+import '../../../core/i18n/locale_controller.dart';
 
 enum TransactionKind { income, expense }
 
@@ -49,22 +50,23 @@ class _TransactionFormState extends State<TransactionForm> {
   Widget build(BuildContext context) {
     final p = context.palette;
     final accent = _isIncome ? p.income : p.expense;
+    final s = context.s;
 
     return PageScaffold(
-      title: _isIncome ? 'Add income' : 'Add expense',
+      title: _isIncome ? s.addIncome : s.addExpense,
       bottom: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const StageBadge(
+          StageBadge(
             stage: FeatureStage.transactions,
-            label: 'Saving',
+            label: s.saving,
           ),
           AppSpacing.gapMd,
           SizedBox(
             width: double.infinity,
             child: FilledButton(
               onPressed: null, // Enabled in Stage 03.
-              child: Text(_isIncome ? 'Save income' : 'Save expense'),
+              child: Text(_isIncome ? s.saveIncome : s.saveExpense),
             ),
           ),
         ],
@@ -84,7 +86,7 @@ class _TransactionFormState extends State<TransactionForm> {
                 circle: true,
               ),
               AppSpacing.gapMd,
-              Text('Amount', style: context.text.bodySmall),
+              Text(s.amount, style: context.text.bodySmall),
               TextField(
                 controller: _amount,
                 textAlign: TextAlign.center,
@@ -102,7 +104,7 @@ class _TransactionFormState extends State<TransactionForm> {
                 ),
               ),
               Text(
-                'Currency: ${ProfileController.instance.profile?.currency ?? '—'}',
+                s.currencyIs(ProfileController.instance.profile?.currency ?? '—'),
                 style: context.text.bodySmall,
               ),
             ],
@@ -110,32 +112,32 @@ class _TransactionFormState extends State<TransactionForm> {
         ),
         AppSpacing.gapXl,
         MenuGroup(
-          title: 'Details',
+          title: s.details,
           children: [
-            const MenuTile(
+            MenuTile(
               icon: Icons.category_outlined,
-              title: 'Category',
-              subtitle: 'Not selected',
-              trailing: StageBadge(stage: FeatureStage.transactions, compact: true),
+              title: s.category,
+              subtitle: s.notSelected,
+              trailing: const StageBadge(stage: FeatureStage.transactions, compact: true),
             ),
             MenuTile(
               icon: Icons.account_balance_wallet_outlined,
-              title: _isIncome ? 'To account' : 'From account',
-              subtitle: 'Not selected',
+              title: _isIncome ? s.toAccount : s.fromAccount,
+              subtitle: s.notSelected,
               trailing: const StageBadge(stage: FeatureStage.accounts, compact: true),
             ),
             MenuTile(
               icon: Icons.calendar_today_outlined,
-              title: 'Date',
+              title: s.date,
               subtitle: DateLabels.short(_date),
               onTap: _pickDate,
             ),
             if (!_isIncome)
-              const MenuTile(
+              MenuTile(
                 icon: Icons.groups_outlined,
-                title: 'Split with a group',
-                subtitle: 'Personal expense',
-                trailing: StageBadge(stage: FeatureStage.groups, compact: true),
+                title: s.splitWithGroup,
+                subtitle: s.personalExpense,
+                trailing: const StageBadge(stage: FeatureStage.groups, compact: true),
               ),
           ],
         ),
@@ -144,9 +146,9 @@ class _TransactionFormState extends State<TransactionForm> {
           controller: _note,
           maxLines: 3,
           minLines: 2,
-          decoration: const InputDecoration(
-            hintText: 'Add a note (optional)',
-            prefixIcon: Icon(Icons.notes_rounded),
+          decoration: InputDecoration(
+            hintText: s.addNote,
+            prefixIcon: const Icon(Icons.notes_rounded),
           ),
         ),
       ],

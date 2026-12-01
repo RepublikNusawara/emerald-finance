@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/env.dart';
+import '../i18n/locale_controller.dart';
 
 /// Single entry point to Supabase.
 abstract final class SupabaseService {
@@ -16,7 +17,7 @@ abstract final class SupabaseService {
   static SupabaseClient get require {
     final c = client;
     if (c == null) {
-      throw StateError('Supabase is not configured for this build.');
+      throw StateError(currentStrings.errNoBackend);
     }
     return c;
   }

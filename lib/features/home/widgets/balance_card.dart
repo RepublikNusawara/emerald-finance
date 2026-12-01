@@ -8,6 +8,7 @@ import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_card.dart';
+import '../../../core/i18n/locale_controller.dart';
 
 /// Hero card. Shows "—" until accounts are connected (no fake numbers).
 class BalanceCard extends StatelessWidget {
@@ -17,6 +18,7 @@ class BalanceCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = context.palette;
     const onHero = AppColors.white;
+    final s = context.s;
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -47,12 +49,12 @@ class BalanceCard extends StatelessWidget {
               Row(
                 children: [
                   Text(
-                    'Total balance',
+                    s.totalBalance,
                     style: context.text.bodyMedium
                         ?.copyWith(color: onHero.faded(0.75)),
                   ),
                   const Spacer(),
-                  _Pill(text: 'Accounts · ${FeatureStage.accounts}'),
+                  _Pill(text: '${s.accounts} · ${s.stage(FeatureStage.accounts)}'),
                 ],
               ),
               AppSpacing.gapSm,
@@ -62,7 +64,7 @@ class BalanceCard extends StatelessWidget {
               ),
               AppSpacing.gapXs,
               Text(
-                'Connect your accounts to see your balance.',
+                s.connectAccountsMsg,
                 style: context.text.bodySmall
                     ?.copyWith(color: onHero.faded(0.65)),
               ),
@@ -71,7 +73,7 @@ class BalanceCard extends StatelessWidget {
                 children: [
                   Expanded(
                     child: _MiniStat(
-                      label: 'Income',
+                      label: s.income,
                       icon: Icons.south_west_rounded,
                       color: AppColors.emerald300,
                     ),
@@ -79,7 +81,7 @@ class BalanceCard extends StatelessWidget {
                   AppSpacing.gapMd,
                   Expanded(
                     child: _MiniStat(
-                      label: 'Expenses',
+                      label: s.expenses,
                       icon: Icons.north_east_rounded,
                       color: AppColors.red400,
                     ),

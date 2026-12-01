@@ -9,6 +9,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 import 'widgets/auth_scaffold.dart';
 import 'widgets/social_sign_in.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -60,7 +61,7 @@ class _LoginPageState extends State<LoginPage> {
       final msg = '$e';
       setState(() {
         _error = msg;
-        _needsConfirm = msg.contains('confirm your email');
+        _needsConfirm = msg == currentStrings.errEmailNotConfirmed;
       });
     } finally {
       if (mounted) setState(() => _loading = false);
@@ -71,7 +72,7 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _resending = true);
     try {
       await AuthService.resendConfirmation(_email.text);
-      if (mounted) AppToast.success(context, 'Confirmation email sent.');
+      if (mounted) AppToast.success(context, context.s.confirmationSent);
     } catch (e) {
       if (mounted) AppToast.error(context, '$e');
     } finally {
@@ -82,12 +83,13 @@ class _LoginPageState extends State<LoginPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     return AuthScaffold(
-      title: 'Welcome back',
-      subtitle: 'Sign in to manage your money and shared expenses.',
+      title: s.welcomeBack,
+      subtitle: s.signInSub,
       footer: AuthFooterLink(
-        text: "Don't have an account?",
-        action: 'Create one',
+        text: s.noAccountQ,
+        action: s.createOne,
         onTap: () => context.go(AppRoutes.register),
       ),
       child: AutofillGroup(
@@ -97,10 +99,7 @@ class _LoginPageState extends State<LoginPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (!AuthController.instance.isConfigured) ...[
-                const InlineMessage.error(
-                  'This build has no backend configured. '
-                  'Run with --dart-define-from-file=env.json.',
-                ),
+                InlineMessage.error(s.noBackendBuild),
                 AppSpacing.gapLg,
               ],
               if (_info != null) ...[
@@ -108,9 +107,9 @@ class _LoginPageState extends State<LoginPage> {
                 AppSpacing.gapLg,
               ],
               AppTextField(
-                label: 'Email',
+                label: s.email,
                 controller: _email,
-                hint: 'you@example.com',
+                hint: s.emailHint,
                 icon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
@@ -118,11 +117,11 @@ class _LoginPageState extends State<LoginPage> {
               ),
               AppSpacing.gapLg,
               PasswordField(
-                label: 'Password',
+                label: s.password,
                 controller: _password,
                 textInputAction: TextInputAction.done,
                 onSubmitted: (_) => _submit(),
-                validator: (v) => Validators.required(v, 'Password'),
+                validator: (v) => Validators.required(v, s.password),
               ),
               AppSpacing.gapSm,
               Row(
@@ -140,7 +139,7 @@ class _LoginPageState extends State<LoginPage> {
                           ),
                           Flexible(
                             child: Text(
-                              'Remember me',
+                              s.rememberMe,
                               style: context.text.bodyMedium,
                             ),
                           ),
@@ -150,7 +149,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   TextButton(
                     onPressed: () => context.push(AppRoutes.forgotPassword),
-                    child: const Text('Forgot password?'),
+                    child: Text(s.forgotPasswordQ),
                   ),
                 ],
               ),
@@ -170,13 +169,13 @@ class _LoginPageState extends State<LoginPage> {
                                   CircularProgressIndicator(strokeWidth: 2),
                             )
                           : const Icon(Icons.forward_to_inbox_rounded),
-                      label: const Text('Resend confirmation email'),
+                      label: Text(s.resendConfirmation),
                     ),
                   ),
               ],
               AppSpacing.gapLg,
               LoadingButton(
-                label: 'Sign in',
+                label: s.signIn,
                 loading: _loading,
                 onPressed: _submit,
               ),
@@ -184,7 +183,7 @@ class _LoginPageState extends State<LoginPage> {
               SocialSignIn(remember: _remember),
               AppSpacing.gapSm,
               Text(
-                'Your data is private and protected with row-level security.',
+                s.privacyNote,
                 textAlign: TextAlign.center,
                 style: context.text.bodySmall?.copyWith(color: p.textTertiary),
               ),

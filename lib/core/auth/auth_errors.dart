@@ -1,49 +1,51 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../i18n/locale_controller.dart';
+
 /// Turns backend exceptions into short, user-friendly messages.
 abstract final class AuthErrors {
   static String message(Object error) {
+    final t = currentStrings;
     if (error is AuthRetryableFetchException) {
-      return 'Network problem. Check your connection and try again.';
+      return t.errNetwork;
     }
     if (error is AuthException) {
       final msg = error.message.toLowerCase();
       switch (error.code) {
         case 'invalid_credentials':
-          return 'Incorrect email or password.';
+          return t.errInvalidCredentials;
         case 'email_not_confirmed':
-          return 'Please confirm your email first. Check your inbox.';
+          return t.errEmailNotConfirmed;
         case 'user_already_exists':
         case 'email_exists':
-          return 'An account with this email already exists.';
+          return t.errUserExists;
         case 'weak_password':
-          return 'Password is too weak. Use at least 8 characters with '
-              'letters and numbers.';
+          return t.errWeakPassword;
         case 'same_password':
-          return 'New password must be different from the current one.';
+          return t.errSamePassword;
         case 'over_email_send_rate_limit':
         case 'over_request_rate_limit':
-          return 'Too many attempts. Please wait a few minutes.';
+          return t.errRateLimit;
         case 'email_address_invalid':
-          return 'Please enter a valid email address.';
+          return t.errInvalidEmail;
         case 'session_expired':
         case 'session_not_found':
         case 'refresh_token_not_found':
-          return 'Your session has expired. Please sign in again.';
+          return t.errSessionExpired;
         case 'provider_disabled':
-          return 'This sign-in method is not enabled yet.';
+          return t.errProviderDisabled;
       }
       if (msg.contains('provider is not enabled') ||
           msg.contains('unsupported provider')) {
-        return 'This sign-in method is not enabled yet.';
+        return t.errProviderDisabled;
       }
       return error.message;
     }
     if (error is PostgrestException) {
-      return 'Could not save your changes. Please try again.';
+      return t.errSaveFailed;
     }
     if (error is StorageException) {
-      return 'Upload failed: ${error.message}';
+      return t.errUploadFailed(error.message);
     }
     if (error is StateError) {
       return error.message;
@@ -52,8 +54,8 @@ abstract final class AuthErrors {
     if (s.contains('SocketException') ||
         s.contains('ClientException') ||
         s.contains('Failed host lookup')) {
-      return 'Network problem. Check your connection and try again.';
+      return t.errNetwork;
     }
-    return 'Something went wrong. Please try again.';
+    return t.errGeneric;
   }
 }

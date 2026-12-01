@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/i18n/locale_controller.dart';
 
 /// Primary button with built-in loading spinner.
 class LoadingButton extends StatelessWidget {
@@ -152,7 +153,7 @@ Future<bool> confirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(false),
-          child: const Text('Cancel'),
+          child: Text(ctx.s.cancel),
         ),
         TextButton(
           onPressed: () => Navigator.of(ctx).pop(true),
@@ -192,12 +193,12 @@ class AsyncStateView extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Column(
         children: [
-          InlineMessage.error(error ?? 'Could not load your data.'),
+          InlineMessage.error(error ?? context.s.couldNotLoad),
           AppSpacing.gapMd,
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Try again'),
+            label: Text(context.s.tryAgain),
           ),
         ],
       ),

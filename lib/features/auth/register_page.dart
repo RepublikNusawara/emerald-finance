@@ -7,6 +7,7 @@ import '../../core/router/app_routes.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 import 'widgets/auth_scaffold.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class RegisterPage extends StatefulWidget {
   const RegisterPage({super.key});
@@ -78,7 +79,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _resending = true);
     try {
       await AuthService.resendConfirmation(_sentTo!);
-      if (mounted) AppToast.success(context, 'Confirmation email sent again.');
+      if (mounted) AppToast.success(context, context.s.confirmationSentAgain);
     } catch (e) {
       if (mounted) AppToast.error(context, '$e');
     } finally {
@@ -88,23 +89,23 @@ class _RegisterPageState extends State<RegisterPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     if (_sentTo != null) {
       return AuthScaffold(
-        title: 'Almost there',
-        subtitle: 'Confirm your email to activate your account.',
+        title: s.almostThere,
+        subtitle: s.confirmToActivate,
         child: AuthSuccessView(
           icon: Icons.mark_email_read_outlined,
-          title: 'Check your inbox',
-          message: 'We sent a confirmation link to $_sentTo. '
-              'Open it on this device, then sign in.',
+          title: s.checkInbox,
+          message: s.checkInboxMsg(_sentTo!),
           actions: [
             LoadingButton(
-              label: 'Back to sign in',
+              label: s.backToSignIn,
               onPressed: () => context.go(AppRoutes.login),
             ),
             TextButton(
               onPressed: _resending ? null : _resend,
-              child: Text(_resending ? 'Sending…' : 'Resend email'),
+              child: Text(_resending ? s.sending : s.resendEmail),
             ),
           ],
         ),
@@ -112,11 +113,11 @@ class _RegisterPageState extends State<RegisterPage> {
     }
 
     return AuthScaffold(
-      title: 'Create account',
-      subtitle: 'Track personal finances and split bills in one place.',
+      title: s.createAccount,
+      subtitle: s.createAccountSub,
       footer: AuthFooterLink(
-        text: 'Already have an account?',
-        action: 'Sign in',
+        text: s.alreadyHaveAccount,
+        action: s.signIn,
         onTap: () => context.go(AppRoutes.login),
       ),
       child: AutofillGroup(
@@ -126,9 +127,9 @@ class _RegisterPageState extends State<RegisterPage> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppTextField(
-                label: 'Full name',
+                label: s.fullName,
                 controller: _name,
-                hint: 'Your name',
+                hint: s.yourName,
                 icon: Icons.person_outline_rounded,
                 textCapitalization: TextCapitalization.words,
                 autofillHints: const [AutofillHints.name],
@@ -136,9 +137,9 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               AppSpacing.gapLg,
               AppTextField(
-                label: 'Email',
+                label: s.email,
                 controller: _email,
-                hint: 'you@example.com',
+                hint: s.emailHint,
                 icon: Icons.mail_outline_rounded,
                 keyboardType: TextInputType.emailAddress,
                 autofillHints: const [AutofillHints.email],
@@ -146,25 +147,25 @@ class _RegisterPageState extends State<RegisterPage> {
               ),
               AppSpacing.gapLg,
               SelectField<String>(
-                label: 'Country',
-                hint: 'Select your country',
+                label: s.country,
+                hint: s.selectYourCountry,
                 options: [
                   for (final c in LocaleData.countries)
-                    SelectOption(value: c.code, label: c.name, leading: c.flag),
+                    SelectOption(value: c.code, label: c.localName(s.code), leading: c.flag),
                 ],
                 onChanged: _onCountry,
-                validator: (v) => v == null ? 'Select your country' : null,
+                validator: (v) => v == null ? s.vSelectCountry : null,
               ),
               AppSpacing.gapLg,
               SelectField<String>(
                 key: _currencyKey,
-                label: 'Preferred currency',
-                hint: 'Select currency',
+                label: s.preferredCurrency,
+                hint: s.selectCurrency,
                 options: [
                   for (final c in LocaleData.currencies)
                     SelectOption(
                       value: c.code,
-                      label: '${c.code} · ${c.name}',
+                      label: '${c.code} · ${c.localName(s.code)}',
                       leading: c.symbol,
                     ),
                 ],
@@ -172,18 +173,18 @@ class _RegisterPageState extends State<RegisterPage> {
                   _currency = v;
                   _currencyTouched = true;
                 }),
-                validator: (v) => v == null ? 'Select a currency' : null,
+                validator: (v) => v == null ? s.vSelectCurrency : null,
               ),
               AppSpacing.gapLg,
               PasswordField(
-                label: 'Password',
+                label: s.password,
                 controller: _password,
                 isNew: true,
                 validator: Validators.newPassword,
               ),
               AppSpacing.gapLg,
               PasswordField(
-                label: 'Confirm password',
+                label: s.confirmPassword,
                 controller: _confirm,
                 isNew: true,
                 textInputAction: TextInputAction.done,
@@ -196,7 +197,7 @@ class _RegisterPageState extends State<RegisterPage> {
               ],
               AppSpacing.gapXl,
               LoadingButton(
-                label: 'Create account',
+                label: s.createAccount,
                 loading: _loading,
                 onPressed: _submit,
               ),

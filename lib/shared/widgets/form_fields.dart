@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/i18n/locale_controller.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 
@@ -99,7 +100,7 @@ class _PasswordFieldState extends State<PasswordField> {
           hintText: '••••••••',
           prefixIcon: const Icon(Icons.lock_outline_rounded),
           suffixIcon: IconButton(
-            tooltip: _obscure ? 'Show password' : 'Hide password',
+            tooltip: _obscure ? context.s.showPassword : context.s.hidePassword,
             icon: Icon(
               _obscure
                   ? Icons.visibility_outlined
@@ -138,7 +139,7 @@ class SelectField<T> extends FormField<T> {
     super.initialValue,
     super.validator,
     IconData icon = Icons.expand_more_rounded,
-    String hint = 'Select',
+    String? hint,
     bool searchable = true,
   }) : super(
           builder: (state) {
@@ -167,7 +168,7 @@ class SelectField<T> extends FormField<T> {
                 child: InputDecorator(
                   isEmpty: selected == null,
                   decoration: InputDecoration(
-                    hintText: hint,
+                    hintText: hint ?? context.s.select,
                     errorText: state.errorText,
                     prefixIcon: selected?.leading == null
                         ? null
@@ -296,7 +297,7 @@ class _SelectSheetState<T> extends State<_SelectSheet<T>> {
                 autofocus: false,
                 onChanged: (v) => setState(() => _query = v),
                 decoration: InputDecoration(
-                  hintText: 'Search',
+                  hintText: context.s.search,
                   prefixIcon:
                       Icon(Icons.search_rounded, color: p.textTertiary),
                 ),
@@ -331,34 +332,37 @@ class _Labelled extends StatelessWidget {
   }
 }
 
-/// Shared validators.
+/// Shared validators (messages follow the current app language).
 abstract final class Validators {
   static final _email = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]{2,}$');
 
-  static String? required(String? v, [String field = 'This field']) =>
-      (v == null || v.trim().isEmpty) ? '$field is required' : null;
+  static String? required(String? v, String field) =>
+      (v == null || v.trim().isEmpty) ? currentStrings.isRequired(field) : null;
 
   static String? email(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Email is required';
-    return _email.hasMatch(v.trim()) ? null : 'Enter a valid email address';
+    final t = currentStrings;
+    if (v == null || v.trim().isEmpty) return t.vEmailRequired;
+    return _email.hasMatch(v.trim()) ? null : t.vEmailInvalid;
   }
 
   /// Min 8 chars, at least one letter and one number.
   static String? newPassword(String? v) {
-    if (v == null || v.isEmpty) return 'Password is required';
-    if (v.length < 8) return 'Use at least 8 characters';
+    final t = currentStrings;
+    if (v == null || v.isEmpty) return t.vPasswordRequired;
+    if (v.length < 8) return t.vPasswordMin;
     if (!RegExp(r'[A-Za-z]').hasMatch(v) || !RegExp(r'\d').hasMatch(v)) {
-      return 'Include at least one letter and one number';
+      return t.vPasswordMix;
     }
     return null;
   }
 
   static FormFieldValidator<String> confirm(TextEditingController other) =>
-      (v) => v != other.text ? 'Passwords do not match' : null;
+      (v) => v != other.text ? currentStrings.vPasswordsMismatch : null;
 
   static String? fullName(String? v) {
-    if (v == null || v.trim().length < 2) return 'Enter your full name';
-    if (v.trim().length > 100) return 'Name is too long';
+    final t = currentStrings;
+    if (v == null || v.trim().length < 2) return t.vFullName;
+    if (v.trim().length > 100) return t.vNameTooLong;
     return null;
   }
 }

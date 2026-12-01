@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class GroupsPage extends StatelessWidget {
   const GroupsPage({super.key});
@@ -17,8 +18,9 @@ class GroupsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     return PageScaffold(
-      title: 'Groups',
+      title: s.groups,
       largeTitle: true,
       children: [
         AppCard(
@@ -32,14 +34,13 @@ class GroupsPage extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Split bills, settle up',
+                s.splitBillsTitle,
                 style: context.text.titleLarge
                     ?.copyWith(color: AppColors.white),
               ),
               AppSpacing.gapXs,
               Text(
-                'Trips, housemates, dinners — track who paid and who owes, '
-                'then settle in a tap.',
+                s.splitBillsMsg,
                 style: context.text.bodyMedium
                     ?.copyWith(color: AppColors.white.faded(0.75)),
               ),
@@ -55,7 +56,7 @@ class GroupsPage extends StatelessWidget {
               child: FilledButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.group_add_outlined),
-                label: const Text('Create group'),
+                label: Text(s.createGroup),
               ),
             ),
             AppSpacing.gapMd,
@@ -63,25 +64,25 @@ class GroupsPage extends StatelessWidget {
               child: OutlinedButton.icon(
                 onPressed: null,
                 icon: const Icon(Icons.qr_code_rounded),
-                label: const Text('Join group'),
+                label: Text(s.joinGroup),
               ),
             ),
           ],
         ),
         AppSpacing.gapXl,
-        const SectionHeader(title: 'Your groups'),
+        SectionHeader(title: s.yourGroups),
         AppCard(
           child: PlaceholderState(
             icon: Icons.groups_rounded,
-            title: 'No groups yet',
-            message: 'Groups you create or join will be listed here.',
+            title: s.noGroups,
+            message: s.noGroupsMsg,
             stage: FeatureStage.groups,
             compact: true,
             action: TextButton.icon(
               onPressed: () =>
                   context.push(AppRoutes.groupDetails(previewId)),
               icon: const Icon(Icons.visibility_outlined, size: 18),
-              label: const Text('Preview group layout'),
+              label: Text(s.previewGroupLayout),
             ),
           ),
         ),

@@ -12,6 +12,7 @@ import '../../core/theme/theme_controller.dart';
 import '../../shared/widgets/widgets.dart';
 import '../profile/data/profile.dart';
 import '../profile/data/profile_controller.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key});
@@ -45,9 +46,9 @@ class _SettingsPageState extends State<SettingsPage> {
   Future<void> _logout() async {
     final ok = await confirmDialog(
       context,
-      title: 'Log out?',
-      message: 'You will need to sign in again to access your data.',
-      confirmLabel: 'Log out',
+      title: context.s.logOutQ,
+      message: context.s.logOutMsg,
+      confirmLabel: context.s.logOut,
     );
     if (!ok) return;
     setState(() => _signingOut = true);
@@ -85,6 +86,7 @@ class _SettingsPageState extends State<SettingsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
 
     return ListenableBuilder(
       listenable: _ctrl,
@@ -104,21 +106,21 @@ class _SettingsPageState extends State<SettingsPage> {
             );
 
         return PageScaffold(
-          title: 'Settings',
+          title: s.settings,
           children: [
             // Account
             MenuGroup(
-              title: 'Account',
+              title: s.account,
               children: [
                 MenuTile(
                   icon: Icons.person_outline_rounded,
-                  title: 'Edit profile',
-                  subtitle: 'Name, photo, country, currency, language',
+                  title: s.editProfile,
+                  subtitle: s.editProfileSub,
                   onTap: () => context.push(AppRoutes.editProfile),
                 ),
                 MenuTile(
                   icon: Icons.lock_outline_rounded,
-                  title: 'Change password',
+                  title: s.changePassword,
                   onTap: () => context.push(AppRoutes.changePassword),
                 ),
               ],
@@ -129,13 +131,14 @@ class _SettingsPageState extends State<SettingsPage> {
             Padding(
               padding:
                   const EdgeInsets.only(left: AppSpacing.xs, bottom: AppSpacing.sm),
-              child: Text('APPEARANCE', style: context.text.labelSmall),
+              child: Text(s.appearance.toUpperCase(),
+                  style: context.text.labelSmall),
             ),
             AppCard(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Theme', style: context.text.titleSmall),
+                  Text(s.theme, style: context.text.titleSmall),
                   AppSpacing.gapMd,
                   ValueListenableBuilder<ThemeMode>(
                     valueListenable: ThemeController.instance,
@@ -143,21 +146,21 @@ class _SettingsPageState extends State<SettingsPage> {
                       width: double.infinity,
                       child: SegmentedButton<ThemeMode>(
                         showSelectedIcon: false,
-                        segments: const [
+                        segments: [
                           ButtonSegment(
                             value: ThemeMode.system,
-                            icon: Icon(Icons.brightness_auto_outlined),
-                            label: Text('System'),
+                            icon: const Icon(Icons.brightness_auto_outlined),
+                            label: Text(s.themeSystem),
                           ),
                           ButtonSegment(
                             value: ThemeMode.light,
-                            icon: Icon(Icons.light_mode_outlined),
-                            label: Text('Light'),
+                            icon: const Icon(Icons.light_mode_outlined),
+                            label: Text(s.themeLight),
                           ),
                           ButtonSegment(
                             value: ThemeMode.dark,
-                            icon: Icon(Icons.dark_mode_outlined),
-                            label: Text('Dark'),
+                            icon: const Icon(Icons.dark_mode_outlined),
+                            label: Text(s.themeDark),
                           ),
                         ],
                         selected: {mode},
@@ -172,17 +175,17 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // Preferences
             MenuGroup(
-              title: 'Preferences',
+              title: s.preferences,
               children: [
                 MenuTile(
                   icon: Icons.currency_exchange_rounded,
-                  title: 'Default currency',
+                  title: s.defaultCurrency,
                   subtitle: profile?.currency ?? '—',
                   onTap: () => context.push(AppRoutes.editProfile),
                 ),
                 MenuTile(
                   icon: Icons.language_rounded,
-                  title: 'Language',
+                  title: s.language,
                   subtitle: LocaleData.language(profile?.language).name,
                   onTap: () => context.push(AppRoutes.editProfile),
                 ),
@@ -192,28 +195,27 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // Notifications
             MenuGroup(
-              title: 'Notifications',
+              title: s.notifications,
               children: [
                 prefSwitch(NotificationPref.budgetAlerts,
-                    Icons.donut_small_outlined, 'Budget alerts',
-                    'When you get close to a limit'),
+                    Icons.donut_small_outlined, s.budgetAlerts,
+                    s.budgetAlertsSub),
                 prefSwitch(NotificationPref.groupActivity,
-                    Icons.groups_outlined, 'Group activity',
-                    'New shared expenses and settlements'),
+                    Icons.groups_outlined, s.groupActivity,
+                    s.groupActivitySub),
                 prefSwitch(NotificationPref.paymentReminders,
-                    Icons.alarm_rounded, 'Payment reminders',
-                    'Debts and bills that are due'),
+                    Icons.alarm_rounded, s.paymentReminders,
+                    s.paymentRemindersSub),
                 prefSwitch(NotificationPref.productUpdates,
-                    Icons.campaign_outlined, 'Product updates',
-                    'News and tips'),
+                    Icons.campaign_outlined, s.productUpdates,
+                    s.productUpdatesSub),
               ],
             ),
             AppSpacing.gapSm,
             Padding(
               padding: const EdgeInsets.only(left: AppSpacing.xs),
               child: Text(
-                'Preferences are saved now; alerts start sending in a later '
-                'stage.',
+                s.prefsNote,
                 style: context.text.bodySmall,
               ),
             ),
@@ -221,18 +223,18 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // Session
             MenuGroup(
-              title: 'Session',
+              title: s.session,
               children: [
                 MenuTile(
                   icon: Icons.logout_rounded,
-                  title: _signingOut ? 'Logging out…' : 'Log out',
+                  title: _signingOut ? s.loggingOut : s.logOut,
                   color: p.textSecondary,
                   onTap: _signingOut ? null : _logout,
                 ),
                 MenuTile(
                   icon: Icons.delete_outline_rounded,
-                  title: 'Delete account',
-                  subtitle: 'Permanently remove your account and data',
+                  title: s.deleteAccount,
+                  subtitle: s.deleteAccountSub,
                   color: p.expense,
                   onTap: _deleteAccount,
                 ),
@@ -242,20 +244,20 @@ class _SettingsPageState extends State<SettingsPage> {
 
             // About
             MenuGroup(
-              title: 'About',
+              title: s.about,
               children: [
                 MenuTile(
                   icon: Icons.info_outline_rounded,
                   title: AppInfo.name,
-                  subtitle: AppInfo.version,
+                  subtitle: s.appVersion,
                   color: p.textSecondary,
                 ),
                 MenuTile(
                   icon: Icons.cloud_outlined,
-                  title: 'Backend',
+                  title: s.backend,
                   subtitle: SupabaseService.isReady
-                      ? 'Supabase connected'
-                      : 'Supabase not configured (UI-only mode)',
+                      ? s.supabaseConnected
+                      : s.supabaseNotConfigured,
                   color: SupabaseService.isReady ? p.income : p.warning,
                 ),
               ],
@@ -287,19 +289,17 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     final ok = _text.text.trim().toUpperCase() == 'DELETE';
     return AlertDialog(
-      title: const Text('Delete account?'),
+      title: Text(s.deleteAccountQ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'This permanently deletes your profile, photo and all your data. '
-            'This cannot be undone.',
-          ),
+          Text(s.deleteAccountMsg),
           AppSpacing.gapLg,
-          Text('Type DELETE to confirm', style: context.text.labelMedium),
+          Text(s.typeDeleteToConfirm, style: context.text.labelMedium),
           AppSpacing.gapSm,
           TextField(
             controller: _text,
@@ -312,12 +312,12 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(false),
-          child: const Text('Cancel'),
+          child: Text(s.cancel),
         ),
         TextButton(
           onPressed: ok ? () => Navigator.of(context).pop(true) : null,
           style: TextButton.styleFrom(foregroundColor: p.expense),
-          child: const Text('Delete'),
+          child: Text(s.delete),
         ),
       ],
     );

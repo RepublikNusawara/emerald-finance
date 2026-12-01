@@ -1,26 +1,25 @@
-/// Tiny dependency-free date helpers (intl can replace this later).
-abstract final class DateLabels {
-  static const _months = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-  ];
-  static const _weekdays = [
-    'Monday', 'Tuesday', 'Wednesday', 'Thursday',
-    'Friday', 'Saturday', 'Sunday',
-  ];
+import '../i18n/locale_controller.dart';
+import '../i18n/strings.dart';
 
-  static String greeting(DateTime now) {
+/// Tiny dependency-free, localized date helpers.
+abstract final class DateLabels {
+  static String greeting(DateTime now, [S? s]) {
+    final t = s ?? currentStrings;
     final h = now.hour;
-    if (h < 12) return 'Good morning';
-    if (h < 18) return 'Good afternoon';
-    return 'Good evening';
+    if (h < 12) return t.goodMorning;
+    if (h < 18) return t.goodAfternoon;
+    return t.goodEvening;
   }
 
-  /// e.g. "Tuesday, 1 Dec"
-  static String longDay(DateTime d) =>
-      '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]}';
+  /// e.g. "Tuesday, 1 Dec" / "Selasa, 1 Des"
+  static String longDay(DateTime d, [S? s]) {
+    final t = s ?? currentStrings;
+    return '${t.weekdays[d.weekday - 1]}, ${d.day} ${t.monthsShort[d.month - 1]}';
+  }
 
-  /// e.g. "1 Dec 2026"
-  static String short(DateTime d) =>
-      '${d.day} ${_months[d.month - 1]} ${d.year}';
+  /// e.g. "1 Dec 2026" / "1 Des 2026"
+  static String short(DateTime d, [S? s]) {
+    final t = s ?? currentStrings;
+    return '${d.day} ${t.monthsShort[d.month - 1]} ${d.year}';
+  }
 }

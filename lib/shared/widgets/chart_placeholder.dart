@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/i18n/locale_controller.dart';
 
 enum ChartPlaceholderType { bar, line, donut }
 
@@ -14,12 +15,12 @@ class ChartPlaceholder extends StatelessWidget {
     super.key,
     this.type = ChartPlaceholderType.bar,
     this.height = 180,
-    this.label = 'No data yet',
+    this.label,
   });
 
   final ChartPlaceholderType type;
   final double height;
-  final String label;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +50,7 @@ class ChartPlaceholder extends StatelessWidget {
               border: Border.all(color: p.border),
             ),
             child: Text(
-              label,
+              label ?? context.s.noDataYet,
               style: context.text.labelMedium,
             ),
           ),

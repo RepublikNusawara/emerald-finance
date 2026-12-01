@@ -5,6 +5,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/auth/auth_service.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class ChangePasswordPage extends StatefulWidget {
   const ChangePasswordPage({super.key});
@@ -42,7 +43,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
         newPassword: _new.text,
       );
       if (!mounted) return;
-      AppToast.success(context, 'Password changed.');
+      AppToast.success(context, context.s.passwordChanged);
       context.pop();
     } catch (e) {
       setState(() => _error = '$e');
@@ -58,7 +59,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     try {
       await AuthService.sendPasswordReset(email);
       if (mounted) {
-        AppToast.success(context, 'Link sent to $email to set a password.');
+        AppToast.success(context, context.s.linkSentTo(email));
       }
     } catch (e) {
       if (mounted) AppToast.error(context, '$e');
@@ -69,19 +70,17 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     final isEmailUser = AuthController.instance.provider == 'email';
 
     if (!isEmailUser) {
       return PageScaffold(
-        title: 'Change password',
+        title: s.changePassword,
         children: [
-          const InlineMessage.info(
-            'You signed in with a social account, so there is no password '
-            'yet. We can email you a link to create one.',
-          ),
+          InlineMessage.info(s.socialNoPassword),
           AppSpacing.gapLg,
           LoadingButton(
-            label: 'Email me a link',
+            label: s.emailMeLink,
             loading: _sendingReset,
             onPressed: _sendReset,
           ),
@@ -90,9 +89,9 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
     }
 
     return PageScaffold(
-      title: 'Change password',
+      title: s.changePassword,
       bottom: LoadingButton(
-        label: 'Update password',
+        label: s.updatePassword,
         loading: _loading,
         onPressed: _submit,
       ),
@@ -105,27 +104,27 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 PasswordField(
-                  label: 'Current password',
+                  label: s.currentPassword,
                   controller: _current,
-                  validator: (v) => Validators.required(v, 'Current password'),
+                  validator: (v) => Validators.required(v, s.currentPassword),
                 ),
                 AppSpacing.gapLg,
                 PasswordField(
-                  label: 'New password',
+                  label: s.newPassword,
                   controller: _new,
                   isNew: true,
                   validator: (v) {
                     final base = Validators.newPassword(v);
                     if (base != null) return base;
                     if (v == _current.text) {
-                      return 'New password must be different';
+                      return s.newPasswordMustDiffer;
                     }
                     return null;
                   },
                 ),
                 AppSpacing.gapLg,
                 PasswordField(
-                  label: 'Confirm new password',
+                  label: s.confirmNewPassword,
                   controller: _confirm,
                   isNew: true,
                   textInputAction: TextInputAction.done,

@@ -5,6 +5,7 @@ import '../../../core/auth/auth_service.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../../core/i18n/locale_controller.dart';
 
 /// Google / Apple buttons. Providers that are not enabled in Supabase yet
 /// are shown as "Setup needed" instead of failing silently.
@@ -23,7 +24,7 @@ class _SocialSignInState extends State<SocialSignIn> {
 
   Future<void> _start(OAuthProvider provider, bool enabled, String name) async {
     if (!enabled) {
-      AppToast.error(context, '$name sign-in is not set up yet.');
+      AppToast.error(context, context.s.signInNotSetUp(name));
       return;
     }
     setState(() => _busy = provider);
@@ -39,6 +40,7 @@ class _SocialSignInState extends State<SocialSignIn> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     return FutureBuilder<Set<String>>(
       future: _providers,
       builder: (context, snap) {
@@ -48,10 +50,10 @@ class _SocialSignInState extends State<SocialSignIn> {
         Widget button(OAuthProvider provider, String name, IconData icon) {
           final on = enabled.contains(provider.name);
           return _SocialButton(
-            label: 'Continue with $name',
+            label: s.continueWith(name),
             icon: icon,
             loading: _busy == provider,
-            badge: ready && !on ? 'Setup needed' : null,
+            badge: ready && !on ? s.setupNeeded : null,
             onTap: _busy != null
                 ? null
                 : () => _start(provider, on, name),
@@ -66,7 +68,7 @@ class _SocialSignInState extends State<SocialSignIn> {
                 Padding(
                   padding:
                       const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                  child: Text('or', style: context.text.bodySmall),
+                  child: Text(s.or, style: context.text.bodySmall),
                 ),
                 Expanded(child: Divider(color: p.border)),
               ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/feature_stages.dart';
+import '../../core/i18n/locale_controller.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 
@@ -9,29 +10,29 @@ class BudgetsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PageScaffold(
-      title: 'Budgets',
+    final s = context.s;
+    return PageScaffold(
+      title: s.budgets,
       bottom: SizedBox(
         width: double.infinity,
-        child: FilledButton(onPressed: null, child: Text('Create budget')),
+        child: FilledButton(onPressed: null, child: Text(s.createBudget)),
       ),
       children: [
         AppCard(
-          padding: EdgeInsets.all(AppSpacing.xl),
+          padding: const EdgeInsets.all(AppSpacing.xl),
           child: ChartPlaceholder(
             type: ChartPlaceholderType.donut,
             height: 200,
-            label: 'No budgets set',
+            label: s.noBudgetsSet,
           ),
         ),
-        SizedBox(height: AppSpacing.xl),
-        SectionHeader(title: 'Categories'),
+        const SizedBox(height: AppSpacing.xl),
+        SectionHeader(title: s.categories),
         AppCard(
           child: PlaceholderState(
             icon: Icons.donut_small_outlined,
-            title: 'Plan your month',
-            message: 'Set monthly limits per category and see how much '
-                'is left at a glance.',
+            title: s.planYourMonth,
+            message: s.planYourMonthMsg,
             stage: FeatureStage.budgets,
           ),
         ),

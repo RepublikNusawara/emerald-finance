@@ -10,6 +10,7 @@ import '../../shared/widgets/widgets.dart';
 import '../profile/data/profile_controller.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/quick_access_grid.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -17,6 +18,7 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
+    final s = context.s;
 
     return Scaffold(
       body: SafeArea(
@@ -40,7 +42,7 @@ class HomePage extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              DateLabels.longDay(now),
+                              DateLabels.longDay(now, s),
                               style: context.text.labelMedium,
                             ),
                             const SizedBox(height: AppSpacing.xxs),
@@ -52,8 +54,8 @@ class HomePage extends StatelessWidget {
                                     '';
                                 return Text(
                                   name.isEmpty
-                                      ? DateLabels.greeting(now)
-                                      : '${DateLabels.greeting(now)}, $name',
+                                      ? DateLabels.greeting(now, s)
+                                      : '${DateLabels.greeting(now, s)}, $name',
                                   style: context.text.headlineSmall,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
@@ -65,13 +67,13 @@ class HomePage extends StatelessWidget {
                       ),
                       _HeaderIcon(
                         icon: Icons.notifications_none_rounded,
-                        tooltip: 'Notifications',
+                        tooltip: s.notifications,
                         onTap: () => context.push(AppRoutes.notifications),
                       ),
                       AppSpacing.gapSm,
                       _HeaderIcon(
                         icon: Icons.person_outline_rounded,
-                        tooltip: 'Profile',
+                        tooltip: s.profile,
                         onTap: () => context.push(AppRoutes.profile),
                       ),
                     ],
@@ -79,19 +81,19 @@ class HomePage extends StatelessWidget {
                   AppSpacing.gapXl,
                   const BalanceCard(),
                   AppSpacing.gapXl,
-                  const SectionHeader(title: 'Manage'),
+                  SectionHeader(title: s.manage),
                   const QuickAccessGrid(),
                   AppSpacing.gapXl,
                   SectionHeader(
-                    title: 'Spending overview',
-                    actionLabel: 'Reports',
+                    title: s.spendingOverview,
+                    actionLabel: s.reports,
                     onAction: () => context.go(AppRoutes.reports),
                   ),
                   AppCard(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('This month', style: context.text.bodySmall),
+                        Text(s.thisMonth, style: context.text.bodySmall),
                         AppSpacing.gapLg,
                         const ChartPlaceholder(height: 150),
                       ],
@@ -99,17 +101,16 @@ class HomePage extends StatelessWidget {
                   ),
                   AppSpacing.gapXl,
                   SectionHeader(
-                    title: 'Recent activity',
-                    actionLabel: 'See all',
+                    title: s.recentActivity,
+                    actionLabel: s.seeAll,
                     onAction: () => context.go(AppRoutes.activity),
                   ),
-                  const AppCard(
+                  AppCard(
                     child: PlaceholderState(
                       compact: true,
                       icon: Icons.receipt_long_rounded,
-                      title: 'No transactions yet',
-                      message:
-                          'Your latest income and expenses will appear here.',
+                      title: s.noTransactionsYet,
+                      message: s.noTransactionsMsg,
                       stage: FeatureStage.transactions,
                     ),
                   ),

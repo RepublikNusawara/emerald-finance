@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/i18n/locale_controller.dart';
+import '../../../core/i18n/strings.dart';
 import '../../../core/layout/breakpoints.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
@@ -10,12 +12,17 @@ import '../../../shared/widgets/app_card.dart';
 import '../../../shared/widgets/icon_badge.dart';
 
 class _QuickItem {
-  const _QuickItem(this.label, this.subtitle, this.icon, this.color, this.route);
-  final String label;
-  final String subtitle;
+  const _QuickItem(this.icon, this.color, this.route);
   final IconData icon;
   final Color color;
   final String route;
+
+  (String, String) labels(S s) => switch (route) {
+        AppRoutes.accounts => (s.accounts, s.accountsSub),
+        AppRoutes.budgets => (s.budgets, s.budgetsSub),
+        AppRoutes.debts => (s.debts, s.debtsSub),
+        _ => (s.savings, s.savingsSub),
+      };
 }
 
 /// Shortcuts to the secondary modules. 2 columns on phones, 4 on tablets.
@@ -23,13 +30,12 @@ class QuickAccessGrid extends StatelessWidget {
   const QuickAccessGrid({super.key});
 
   static const _items = [
-    _QuickItem('Accounts', 'Wallets & banks',
-        Icons.account_balance_wallet_outlined, AppColors.emerald500, AppRoutes.accounts),
-    _QuickItem('Budgets', 'Spending limits',
+    _QuickItem(Icons.account_balance_wallet_outlined, AppColors.emerald500,
+        AppRoutes.accounts),
+    _QuickItem(
         Icons.donut_small_outlined, AppColors.blue500, AppRoutes.budgets),
-    _QuickItem('Debts', 'Owe & owed',
-        Icons.handshake_outlined, AppColors.amber500, AppRoutes.debts),
-    _QuickItem('Savings', 'Goals',
+    _QuickItem(Icons.handshake_outlined, AppColors.amber500, AppRoutes.debts),
+    _QuickItem(
         Icons.savings_outlined, AppColors.violet500, AppRoutes.savingsGoals),
   ];
 
@@ -54,9 +60,11 @@ class QuickAccessGrid extends StatelessWidget {
                     children: [
                       IconBadge(icon: item.icon, color: item.color),
                       AppSpacing.gapMd,
-                      Text(item.label, style: context.text.titleSmall),
+                      Text(item.labels(context.s).$1,
+                          style: context.text.titleSmall),
                       const SizedBox(height: AppSpacing.xxs),
-                      Text(item.subtitle, style: context.text.bodySmall),
+                      Text(item.labels(context.s).$2,
+                          style: context.text.bodySmall),
                     ],
                   ),
                 ),

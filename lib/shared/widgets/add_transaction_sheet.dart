@@ -7,6 +7,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import 'icon_badge.dart';
 import 'stage_badge.dart';
+import '../../core/i18n/locale_controller.dart';
 
 /// Opened by the central Add button. Routes to the dedicated forms.
 class AddTransactionSheet extends StatelessWidget {
@@ -22,6 +23,7 @@ class AddTransactionSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
 
     void open(String route) {
       final router = GoRouter.of(context);
@@ -41,33 +43,33 @@ class AddTransactionSheet extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Add transaction', style: context.text.headlineSmall),
+            Text(s.addTransaction, style: context.text.headlineSmall),
             AppSpacing.gapXs,
             Text(
-              'Choose what you want to record.',
+              s.chooseWhatToRecord,
               style: context.text.bodyMedium?.copyWith(color: p.textSecondary),
             ),
             AppSpacing.gapXl,
             _Option(
               icon: Icons.south_west_rounded,
               color: p.income,
-              title: 'Income',
-              subtitle: 'Salary, transfers in, refunds',
+              title: s.income,
+              subtitle: s.incomeSub,
               onTap: () => open(AppRoutes.addIncome),
             ),
             AppSpacing.gapMd,
             _Option(
               icon: Icons.north_east_rounded,
               color: p.expense,
-              title: 'Expense',
-              subtitle: 'Personal or shared spending',
+              title: s.expense,
+              subtitle: s.expenseSub,
               onTap: () => open(AppRoutes.addExpense),
             ),
             AppSpacing.gapLg,
-            const Center(
+            Center(
               child: StageBadge(
                 stage: FeatureStage.transactions,
-                label: 'Saving transactions',
+                label: s.savingTransactions,
               ),
             ),
           ],

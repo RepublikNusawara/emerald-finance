@@ -7,6 +7,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 import 'data/profile_controller.dart';
+import '../../core/i18n/locale_controller.dart';
 
 class EditProfilePage extends StatefulWidget {
   const EditProfilePage({super.key});
@@ -36,9 +37,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
     _language = p?.language ?? 'en';
   }
 
+  late final TextEditingController _emailCtrl =
+      TextEditingController(text: _ctrl.profile?.email ?? '');
+
   @override
   void dispose() {
     _name.dispose();
+    _emailCtrl.dispose();
     super.dispose();
   }
 
@@ -54,12 +59,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
     try {
       final bytes = await file.readAsBytes();
       if (bytes.lengthInBytes > 2 * 1024 * 1024) {
-        throw 'Image is larger than 2 MB. Choose a smaller one.';
+        throw currentStrings.imageTooLarge;
       }
       final name = file.name.toLowerCase();
       final ext = name.contains('.') ? name.split('.').last : 'jpg';
       await _ctrl.uploadAvatar(bytes, ext);
-      if (mounted) AppToast.success(context, 'Profile picture updated.');
+      if (mounted) AppToast.success(context, context.s.photoUpdated);
     } catch (e) {
       if (mounted) AppToast.error(context, '$e');
     } finally {
@@ -81,7 +86,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         'language': _language,
       });
       if (!mounted) return;
-      AppToast.success(context, 'Profile saved.');
+      AppToast.success(context, context.s.profileSaved);
       context.pop();
     } catch (e) {
       setState(() => _error = '$e');
@@ -93,11 +98,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     final profile = _ctrl.profile;
 
     if (profile == null) {
       return PageScaffold(
-        title: 'Edit profile',
+        title: s.editProfile,
         children: [
           AsyncStateView(
             loading: _ctrl.isLoading,
@@ -109,9 +115,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     }
 
     return PageScaffold(
-      title: 'Edit profile',
+      title: s.editProfile,
       bottom: LoadingButton(
-        label: 'Save changes',
+        label: s.saveChanges,
         loading: _saving,
         onPressed: _save,
       ),
@@ -167,7 +173,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
         AppSpacing.gapSm,
         Center(
           child: Text(
-            'JPG, PNG or WebP · max 2 MB',
+            s.photoHint,
             style: context.text.bodySmall,
           ),
         ),
@@ -180,7 +186,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AppTextField(
-                  label: 'Full name',
+                  label: s.fullName,
                   controller: _name,
                   icon: Icons.person_outline_rounded,
                   textCapitalization: TextCapitalization.words,
@@ -188,32 +194,35 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ),
                 AppSpacing.gapLg,
                 AppTextField(
-                  label: 'Email',
-                  controller: TextEditingController(text: profile.email),
+                  label: s.email,
+                  controller: _emailCtrl,
                   icon: Icons.mail_outline_rounded,
                   enabled: false,
                 ),
                 AppSpacing.gapLg,
                 SelectField<String>(
-                  label: 'Country',
+                  label: s.country,
                   initialValue: _country,
                   options: [
                     for (final c in LocaleData.countries)
                       SelectOption(
-                          value: c.code, label: c.name, leading: c.flag),
+                        value: c.code,
+                        label: c.localName(s.code),
+                        leading: c.flag,
+                      ),
                   ],
                   onChanged: (v) => setState(() => _country = v),
-                  validator: (v) => v == null ? 'Select your country' : null,
+                  validator: (v) => v == null ? s.vSelectCountry : null,
                 ),
                 AppSpacing.gapLg,
                 SelectField<String>(
-                  label: 'Preferred currency',
+                  label: s.preferredCurrency,
                   initialValue: _currency,
                   options: [
                     for (final c in LocaleData.currencies)
                       SelectOption(
                         value: c.code,
-                        label: '${c.code} · ${c.name}',
+                        label: '${c.code} · ${c.localName(s.code)}',
                         leading: c.symbol,
                       ),
                   ],
@@ -221,7 +230,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ),
                 AppSpacing.gapLg,
                 SelectField<String>(
-                  label: 'Language',
+                  label: s.language,
                   initialValue: _language,
                   searchable: false,
                   options: [
@@ -232,8 +241,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                 ),
                 AppSpacing.gapSm,
                 Text(
-                  'Saved to your profile. App translations arrive in a '
-                  'later stage.',
+                  s.languageNote,
                   style: context.text.bodySmall,
                 ),
                 if (_error != null) ...[

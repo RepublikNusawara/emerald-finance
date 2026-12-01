@@ -4,6 +4,7 @@ import '../../core/constants/feature_stages.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/i18n/locale_controller.dart';
 
 enum _GroupTab { expenses, balances, members }
 
@@ -23,36 +24,37 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
 
     final placeholder = switch (_tab) {
-      _GroupTab.expenses => const PlaceholderState(
+      _GroupTab.expenses => PlaceholderState(
           icon: Icons.receipt_outlined,
-          title: 'No shared expenses',
-          message: 'Bills added to this group appear here with who paid.',
+          title: s.noSharedExpenses,
+          message: s.noSharedExpensesMsg,
           stage: FeatureStage.groups,
           compact: true,
         ),
-      _GroupTab.balances => const PlaceholderState(
+      _GroupTab.balances => PlaceholderState(
           icon: Icons.swap_horiz_rounded,
-          title: 'Balances',
-          message: 'Simplified debts between members will be calculated here.',
+          title: s.tabBalances,
+          message: s.balancesMsg,
           stage: FeatureStage.groups,
           compact: true,
         ),
-      _GroupTab.members => const PlaceholderState(
+      _GroupTab.members => PlaceholderState(
           icon: Icons.person_add_alt_1_outlined,
-          title: 'Members',
-          message: 'Invite people by link or email.',
+          title: s.tabMembers,
+          message: s.membersMsg,
           stage: FeatureStage.groups,
           compact: true,
         ),
     };
 
     return PageScaffold(
-      title: 'Group details',
-      bottom: const SizedBox(
+      title: s.groupDetails,
+      bottom: SizedBox(
         width: double.infinity,
-        child: FilledButton(onPressed: null, child: Text('Settle up')),
+        child: FilledButton(onPressed: null, child: Text(s.settleUp)),
       ),
       children: [
         AppCard(
@@ -66,17 +68,17 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
                 circle: true,
               ),
               AppSpacing.gapMd,
-              Text('Group name', style: context.text.titleLarge),
+              Text(s.groupName, style: context.text.titleLarge),
               AppSpacing.gapXs,
               Text(
-                'ID: ${widget.groupId}',
+                s.groupId(widget.groupId),
                 style: context.text.bodySmall,
               ),
               AppSpacing.gapLg,
               Row(
                 children: [
-                  Expanded(child: _Figure(label: 'Total spent', p: p)),
-                  Expanded(child: _Figure(label: 'Your balance', p: p)),
+                  Expanded(child: _Figure(label: s.totalSpent, p: p)),
+                  Expanded(child: _Figure(label: s.yourBalance, p: p)),
                 ],
               ),
             ],
@@ -85,10 +87,10 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
         AppSpacing.gapXl,
         SegmentedButton<_GroupTab>(
           showSelectedIcon: false,
-          segments: const [
-            ButtonSegment(value: _GroupTab.expenses, label: Text('Expenses')),
-            ButtonSegment(value: _GroupTab.balances, label: Text('Balances')),
-            ButtonSegment(value: _GroupTab.members, label: Text('Members')),
+          segments: [
+            ButtonSegment(value: _GroupTab.expenses, label: Text(s.tabExpenses)),
+            ButtonSegment(value: _GroupTab.balances, label: Text(s.tabBalances)),
+            ButtonSegment(value: _GroupTab.members, label: Text(s.tabMembers)),
           ],
           selected: {_tab},
           onSelectionChanged: (s) => setState(() => _tab = s.first),

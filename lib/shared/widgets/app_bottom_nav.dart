@@ -4,6 +4,7 @@ import '../../core/navigation/nav_items.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import 'add_action_button.dart';
+import '../../core/i18n/locale_controller.dart';
 
 /// Five-slot bottom bar: 2 tabs · prominent Add · 2 tabs.
 class AppBottomNav extends StatelessWidget {
@@ -54,7 +55,7 @@ class AppBottomNav extends StatelessWidget {
                 child: Center(
                   child: AddActionButton(
                     onPressed: onAddPressed,
-                    tooltip: 'Add transaction',
+                    tooltip: context.s.addTransaction,
                   ),
                 ),
               ),
@@ -86,7 +87,7 @@ class _NavButton extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: item.label,
+      label: item.label(context.s),
       child: InkResponse(
         onTap: onTap,
         radius: 36,
@@ -111,7 +112,7 @@ class _NavButton extends StatelessWidget {
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
-              item.label,
+              item.label(context.s),
               style: context.text.labelSmall?.copyWith(
                 color: color,
                 fontWeight: selected ? FontWeight.w700 : FontWeight.w500,

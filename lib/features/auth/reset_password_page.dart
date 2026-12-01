@@ -5,6 +5,7 @@ import '../../core/auth/auth_service.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 import 'widgets/auth_scaffold.dart';
+import '../../core/i18n/locale_controller.dart';
 
 /// Opened from the password-recovery email link.
 class ResetPasswordPage extends StatefulWidget {
@@ -37,7 +38,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     try {
       await AuthService.setNewPassword(_password.text);
       if (!mounted) return;
-      AppToast.success(context, 'Password updated. You are signed in.');
+      AppToast.success(context, context.s.passwordUpdatedSignedIn);
       AuthController.instance.endPasswordRecovery(); // → router goes Home
     } catch (e) {
       setState(() => _error = '$e');
@@ -48,23 +49,24 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
   @override
   Widget build(BuildContext context) {
+    final s = context.s;
     return AuthScaffold(
-      title: 'Set a new password',
-      subtitle: 'Choose a strong password you have not used before.',
+      title: s.setNewPassword,
+      subtitle: s.setNewPasswordSub,
       child: Form(
         key: _form,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             PasswordField(
-              label: 'New password',
+              label: s.newPassword,
               controller: _password,
               isNew: true,
               validator: Validators.newPassword,
             ),
             AppSpacing.gapLg,
             PasswordField(
-              label: 'Confirm new password',
+              label: s.confirmNewPassword,
               controller: _confirm,
               isNew: true,
               textInputAction: TextInputAction.done,
@@ -77,7 +79,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
             ],
             AppSpacing.gapXl,
             LoadingButton(
-              label: 'Update password',
+              label: s.updatePassword,
               loading: _loading,
               onPressed: _submit,
             ),

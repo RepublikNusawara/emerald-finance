@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
+import '../../core/i18n/locale_controller.dart';
 
 /// Clearly marks a feature that is not implemented yet.
-/// e.g. "Coming in Stage 04", "Saving · Stage 03" or compact "Stage 03".
+/// [stage] is a stage number from FeatureStage (e.g. '04'); rendered as
+/// "Coming in Stage 04", "Saving · Stage 03" or compact "Stage 03".
 class StageBadge extends StatelessWidget {
   const StageBadge({
     super.key,
@@ -22,9 +24,11 @@ class StageBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
+    final name = s.stage(stage);
     final text = compact
-        ? stage
-        : (label == null ? 'Coming in $stage' : '$label · $stage');
+        ? name
+        : (label == null ? s.comingIn(name) : '$label · $name');
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? AppSpacing.sm : AppSpacing.md,

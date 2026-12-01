@@ -4,16 +4,18 @@ import '../../core/constants/feature_stages.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
+import '../../core/i18n/locale_controller.dart';
+import '../../core/i18n/strings.dart';
 
 enum ActivityFilter { all, income, expense, transfer, group }
 
 extension on ActivityFilter {
-  String get label => switch (this) {
-        ActivityFilter.all => 'All',
-        ActivityFilter.income => 'Income',
-        ActivityFilter.expense => 'Expenses',
-        ActivityFilter.transfer => 'Transfers',
-        ActivityFilter.group => 'Groups',
+  String label(S s) => switch (this) {
+        ActivityFilter.all => s.filterAll,
+        ActivityFilter.income => s.income,
+        ActivityFilter.expense => s.expenses,
+        ActivityFilter.transfer => s.filterTransfers,
+        ActivityFilter.group => s.filterGroups,
       };
 }
 
@@ -30,14 +32,15 @@ class _ActivityPageState extends State<ActivityPage> {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final s = context.s;
     return PageScaffold(
-      title: 'Activity',
+      title: s.activity,
       largeTitle: true,
       children: [
         TextField(
           enabled: false,
           decoration: InputDecoration(
-            hintText: 'Search transactions',
+            hintText: s.searchTransactions,
             prefixIcon: Icon(Icons.search_rounded, color: p.textTertiary),
           ),
         ),
@@ -50,7 +53,7 @@ class _ActivityPageState extends State<ActivityPage> {
                 Padding(
                   padding: const EdgeInsets.only(right: AppSpacing.sm),
                   child: ChoiceChip(
-                    label: Text(f.label),
+                    label: Text(f.label(s)),
                     selected: _filter == f,
                     showCheckmark: false,
                     onSelected: (_) => setState(() => _filter = f),
@@ -64,11 +67,8 @@ class _ActivityPageState extends State<ActivityPage> {
         AppCard(
           child: PlaceholderState(
             icon: Icons.receipt_long_rounded,
-            title: 'Your history will live here',
-            message:
-                'Income, expenses, transfers and group bills — grouped by '
-                'day with search and filters (${_filter.label.toLowerCase()} '
-                'selected).',
+            title: s.historyTitle,
+            message: s.historyMsg(_filter.label(s).toLowerCase()),
             stage: FeatureStage.transactions,
           ),
         ),

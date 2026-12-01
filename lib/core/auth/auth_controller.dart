@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/profile/data/profile_controller.dart';
 import '../services/supabase_service.dart';
 import 'session_prefs.dart';
+import '../i18n/locale_controller.dart';
 
 /// Holds the current auth session and drives router redirects.
 class AuthController extends ChangeNotifier {
@@ -62,7 +63,7 @@ class AuthController extends ChangeNotifier {
         _passwordRecovery = true;
       case AuthChangeEvent.signedOut:
         if (wasSignedIn && !_manualSignOut) {
-          _notice = 'Your session has expired. Please sign in again.';
+          _notice = currentStrings.errSessionExpired;
         }
         _manualSignOut = false;
         _passwordRecovery = false;
@@ -77,7 +78,7 @@ class AuthController extends ChangeNotifier {
   /// Refresh failures (revoked / expired refresh token) end the session.
   Future<void> _onAuthError(Object error) async {
     if (error is AuthException && _session != null) {
-      _notice = 'Your session has expired. Please sign in again.';
+      _notice = currentStrings.errSessionExpired;
       _manualSignOut = true;
       _session = null;
       ProfileController.instance.clear();

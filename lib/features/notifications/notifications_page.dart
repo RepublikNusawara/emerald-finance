@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/feature_stages.dart';
+import '../../core/i18n/locale_controller.dart';
 import '../../shared/widgets/widgets.dart';
 
 class NotificationsPage extends StatelessWidget {
@@ -8,15 +9,15 @@ class NotificationsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const PageScaffold(
-      title: 'Notifications',
+    final s = context.s;
+    return PageScaffold(
+      title: s.notifications,
       children: [
         AppCard(
           child: PlaceholderState(
             icon: Icons.notifications_none_rounded,
-            title: "You're all caught up",
-            message: 'Budget alerts, group activity and payment reminders '
-                'will show up here.',
+            title: s.caughtUp,
+            message: s.caughtUpMsg,
             stage: FeatureStage.notifications,
           ),
         ),

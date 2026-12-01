@@ -9,6 +9,7 @@ import '../services/supabase_service.dart';
 import 'auth_controller.dart';
 import 'auth_errors.dart';
 import 'session_prefs.dart';
+import '../i18n/locale_controller.dart';
 
 /// Thin, testable wrapper over Supabase Auth.
 /// Every method throws a user-friendly String on failure.
@@ -40,13 +41,14 @@ abstract final class AuthService {
           'full_name': fullName.trim(),
           'country': country,
           'currency': currency,
+          'language': LocaleController.instance.value,
         },
       );
       // Supabase hides "already registered" behind an empty identity list.
       final identities = res.user?.identities;
       if (res.user != null && identities != null && identities.isEmpty) {
         throw AuthException(
-          'An account with this email already exists.',
+          currentStrings.errUserExists,
           code: 'user_already_exists',
         );
       }
@@ -98,14 +100,14 @@ abstract final class AuthService {
   }) {
     return _guard(() async {
       final email = _auth.currentUser?.email;
-      if (email == null) throw StateError('You are not signed in.');
+      if (email == null) throw StateError(currentStrings.errNotSignedIn);
       try {
         await _auth.signInWithPassword(
           email: email,
           password: currentPassword,
         );
       } on AuthException {
-        throw StateError('Current password is incorrect.');
+        throw StateError(currentStrings.errWrongCurrentPassword);
       }
       await _auth.updateUser(UserAttributes(password: newPassword));
     });
