@@ -1,0 +1,12 @@
+// Barrel: import 'package:emerald_finance/shared/widgets/widgets.dart';
+export 'add_action_button.dart';
+export 'add_transaction_sheet.dart';
+export 'app_card.dart';
+export 'chart_placeholder.dart';
+export 'icon_badge.dart';
+export 'menu_tile.dart';
+export 'page_scaffold.dart';
+export 'placeholder_state.dart';
+export 'section_header.dart';
+export 'stage_badge.dart';
+export 'stat_tile.dart';
