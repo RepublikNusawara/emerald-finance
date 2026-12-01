@@ -15,7 +15,7 @@ class FinanceStore extends ChangeNotifier {
   static final FinanceStore instance = FinanceStore._();
 
   List<Account> _accounts = const [];
-  List<Category> _categories = const [];
+  List<TxnCategory> _categories = const [];
   bool _loading = false;
   bool _loaded = false;
   String? _error;
@@ -24,12 +24,12 @@ class FinanceStore extends ChangeNotifier {
   List<Account> get accounts => _accounts;
   List<Account> get activeAccounts =>
       _accounts.where((a) => !a.isArchived).toList();
-  List<Category> get categories => _categories;
+  List<TxnCategory> get categories => _categories;
   bool get isLoading => _loading;
   bool get isLoaded => _loaded;
   String? get error => _error;
 
-  List<Category> categoriesFor(TxnType kind) =>
+  List<TxnCategory> categoriesFor(TxnType kind) =>
       _categories.where((c) => c.kind == kind).toList();
 
   Account? account(String? id) {
@@ -65,7 +65,7 @@ class FinanceStore extends ChangeNotifier {
         if (_categories.isEmpty) FinanceRepository.categories(),
       ]);
       _accounts = results[0] as List<Account>;
-      if (results.length > 1) _categories = results[1] as List<Category>;
+      if (results.length > 1) _categories = results[1] as List<TxnCategory>;
       _loaded = true;
     } catch (e) {
       _error = '$e';

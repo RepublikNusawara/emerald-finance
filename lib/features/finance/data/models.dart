@@ -66,8 +66,8 @@ TxnType parseTxnType(String v) => switch (v) {
     };
 
 @immutable
-class Category {
-  const Category({
+class TxnCategory {
+  const TxnCategory({
     required this.id,
     required this.kind,
     required this.name,
@@ -85,7 +85,7 @@ class Category {
   final int? colorSlot;
   final bool isCustom;
 
-  factory Category.fromJson(Map<String, dynamic> j) => Category(
+  factory TxnCategory.fromJson(Map<String, dynamic> j) => TxnCategory(
         id: j['id'] as String,
         kind: parseTxnType(j['kind'] as String),
         slug: j['slug'] as String?,
@@ -132,7 +132,7 @@ class Txn {
   final String currency;
   final DateTime date;
   final AccountRef? account;
-  final Category? category;
+  final TxnCategory? category;
   final String? description;
   final AccountRef? toAccount;
   final double? transferAmount;
@@ -145,7 +145,7 @@ class Txn {
         date: _date(j['occurred_on']),
         account: AccountRef.fromJson(j['account']),
         category: j['category'] is Map
-            ? Category.fromJson(Map<String, dynamic>.from(j['category'] as Map))
+            ? TxnCategory.fromJson(Map<String, dynamic>.from(j['category'] as Map))
             : null,
         description: j['description'] as String?,
         toAccount: AccountRef.fromJson(j['to_account']),

@@ -66,13 +66,13 @@ abstract final class FinanceRepository {
       _guard(() => _db.from('accounts').delete().eq('id', id));
 
   // ---------------------------------------------------------------- Categories
-  static Future<List<Category>> categories() => _guard(() async {
+  static Future<List<TxnCategory>> categories() => _guard(() async {
         final rows = await _db
             .from('categories')
             .select()
             .order('sort_order')
             .order('name');
-        return [for (final r in rows) Category.fromJson(r)];
+        return [for (final r in rows) TxnCategory.fromJson(r)];
       });
 
   // ---------------------------------------------------------------- Transactions

@@ -226,7 +226,7 @@ class _TransactionFormState extends State<TransactionForm> {
     }
 
     final categories = _kind == TxnType.transfer
-        ? const <Category>[]
+        ? const <TxnCategory>[]
         : _store.categoriesFor(_kind);
 
     return PageScaffold(
