@@ -28,3 +28,18 @@ if "emeraldfinance" not in xml:
 
 manifest.write_text(xml)
 print("AndroidManifest patched")
+
+# Android lint crashes on some plugin sources (lintVital, release builds).
+# Lint is not needed for CI artifact builds, so skip it for release.
+for name, block in (
+    ("build.gradle.kts", "    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n"),
+    ("build.gradle", "    lint {\n        checkReleaseBuilds false\n        abortOnError false\n    }\n"),
+):
+    gradle = pathlib.Path("android/app") / name
+    if not gradle.exists():
+        continue
+    text = gradle.read_text()
+    if "checkReleaseBuilds" not in text:
+        text = text.replace("android {\n", "android {\n" + block, 1)
+        gradle.write_text(text)
+        print(f"{name}: release lint disabled")
