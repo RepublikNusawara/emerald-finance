@@ -6,6 +6,7 @@ import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../core/utils/date_labels.dart';
 import '../../../shared/widgets/widgets.dart';
+import '../../profile/data/profile_controller.dart';
 
 enum TransactionKind { income, expense }
 
@@ -101,7 +102,7 @@ class _TransactionFormState extends State<TransactionForm> {
                 ),
               ),
               Text(
-                'Currency settings arrive in ${FeatureStage.preferences}',
+                'Currency: ${ProfileController.instance.profile?.currency ?? '—'}',
                 style: context.text.bodySmall,
               ),
             ],

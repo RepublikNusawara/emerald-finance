@@ -1,5 +1,17 @@
 /// All route paths in one place — never hard-code paths in widgets.
 abstract final class AppRoutes {
+  // Auth (public)
+  static const String login = '/login';
+  static const String register = '/register';
+  static const String forgotPassword = '/forgot-password';
+  static const String resetPassword = '/reset-password';
+
+  static const Set<String> publicRoutes = {
+    login,
+    register,
+    forgotPassword,
+  };
+
   // Shell tabs
   static const String home = '/home';
   static const String activity = '/activity';
@@ -15,7 +27,9 @@ abstract final class AppRoutes {
   static const String savingsGoals = '/savings-goals';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
+  static const String editProfile = '/profile/edit';
   static const String settings = '/settings';
+  static const String changePassword = '/settings/change-password';
 
   /// Nested under [groups]: /groups/:groupId
   static const String groupDetailsSegment = ':groupId';

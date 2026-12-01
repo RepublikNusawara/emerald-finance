@@ -38,6 +38,9 @@ jobs:
       - name: Generate platform folders
         run: flutter create . --platforms=web,android --org com.emeraldfinance --project-name emerald_finance
 
+      - name: Patch Android manifest (internet + auth deep link)
+        run: python3 tool/patch_android.py
+
       - run: flutter pub get
 
       - name: Analyze

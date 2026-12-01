@@ -2,6 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../features/accounts/accounts_page.dart';
+import '../../features/auth/forgot_password_page.dart';
+import '../../features/auth/login_page.dart';
+import '../../features/auth/register_page.dart';
+import '../../features/auth/reset_password_page.dart';
 import '../../features/activity/activity_page.dart';
 import '../../features/budgets/budgets_page.dart';
 import '../../features/debts/debts_page.dart';
@@ -9,6 +13,8 @@ import '../../features/groups/group_details_page.dart';
 import '../../features/groups/groups_page.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
+import '../../features/profile/change_password_page.dart';
+import '../../features/profile/edit_profile_page.dart';
 import '../../features/profile/profile_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/savings_goals/savings_goals_page.dart';
@@ -16,6 +22,7 @@ import '../../features/settings/settings_page.dart';
 import '../../features/transactions/add_expense_page.dart';
 import '../../features/transactions/add_income_page.dart';
 import '../../shared/widgets/app_shell.dart';
+import '../auth/auth_controller.dart';
 import 'app_routes.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey =
@@ -27,10 +34,36 @@ GoRoute _page(String path, Widget Function(GoRouterState) build) => GoRoute(
       builder: (context, state) => build(state),
     );
 
+/// Auth guard: public pages for guests, everything else needs a session.
+String? _guard(BuildContext context, GoRouterState state) {
+  final auth = AuthController.instance;
+  if (!auth.isConfigured) return null; // UI-only build (no backend).
+
+  final loc = state.matchedLocation;
+  final isPublic = AppRoutes.publicRoutes.contains(loc);
+
+  if (auth.inPasswordRecovery) {
+    return loc == AppRoutes.resetPassword ? null : AppRoutes.resetPassword;
+  }
+  if (!auth.isSignedIn) {
+    return isPublic ? null : AppRoutes.login;
+  }
+  if (isPublic || loc == AppRoutes.resetPassword) return AppRoutes.home;
+  return null;
+}
+
 final GoRouter appRouter = GoRouter(
   navigatorKey: rootNavigatorKey,
   initialLocation: AppRoutes.home,
+  refreshListenable: AuthController.instance,
+  redirect: _guard,
   routes: [
+    // Auth
+    _page(AppRoutes.login, (_) => const LoginPage()),
+    _page(AppRoutes.register, (_) => const RegisterPage()),
+    _page(AppRoutes.forgotPassword, (_) => const ForgotPasswordPage()),
+    _page(AppRoutes.resetPassword, (_) => const ResetPasswordPage()),
+
     // Tabs keep their own navigation stack & scroll state.
     StatefulShellRoute.indexedStack(
       builder: (context, state, navigationShell) =>
@@ -81,6 +114,8 @@ final GoRouter appRouter = GoRouter(
     _page(AppRoutes.savingsGoals, (_) => const SavingsGoalsPage()),
     _page(AppRoutes.notifications, (_) => const NotificationsPage()),
     _page(AppRoutes.profile, (_) => const ProfilePage()),
+    _page(AppRoutes.editProfile, (_) => const EditProfilePage()),
     _page(AppRoutes.settings, (_) => const SettingsPage()),
+    _page(AppRoutes.changePassword, (_) => const ChangePasswordPage()),
   ],
 );

@@ -10,3 +10,6 @@ export 'placeholder_state.dart';
 export 'section_header.dart';
 export 'stage_badge.dart';
 export 'stat_tile.dart';
+export 'feedback.dart';
+export 'form_fields.dart';
+export 'user_avatar.dart';

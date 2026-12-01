@@ -7,6 +7,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/utils/date_labels.dart';
 import '../../shared/widgets/widgets.dart';
+import '../profile/data/profile_controller.dart';
 import 'widgets/balance_card.dart';
 import 'widgets/quick_access_grid.dart';
 
@@ -43,9 +44,21 @@ class HomePage extends StatelessWidget {
                               style: context.text.labelMedium,
                             ),
                             const SizedBox(height: AppSpacing.xxs),
-                            Text(
-                              DateLabels.greeting(now),
-                              style: context.text.headlineSmall,
+                            ListenableBuilder(
+                              listenable: ProfileController.instance,
+                              builder: (context, _) {
+                                final name = ProfileController
+                                        .instance.profile?.firstName ??
+                                    '';
+                                return Text(
+                                  name.isEmpty
+                                      ? DateLabels.greeting(now)
+                                      : '${DateLabels.greeting(now)}, $name',
+                                  style: context.text.headlineSmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                );
+                              },
                             ),
                           ],
                         ),

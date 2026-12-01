@@ -3,7 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../config/env.dart';
 
-/// Single entry point to Supabase. Auth & data access arrive in Stage 02+.
+/// Single entry point to Supabase.
 abstract final class SupabaseService {
   static bool _initialized = false;
 
@@ -11,6 +11,15 @@ abstract final class SupabaseService {
 
   static SupabaseClient? get client =>
       _initialized ? Supabase.instance.client : null;
+
+  /// Use only after checking [isReady].
+  static SupabaseClient get require {
+    final c = client;
+    if (c == null) {
+      throw StateError('Supabase is not configured for this build.');
+    }
+    return c;
+  }
 
   static Future<void> initialize() async {
     if (!Env.hasSupabase) {
@@ -23,6 +32,10 @@ abstract final class SupabaseService {
     await Supabase.initialize(
       url: Env.supabaseUrl,
       publishableKey: Env.supabaseAnonKey,
+      authOptions: const FlutterAuthClientOptions(
+        authFlowType: AuthFlowType.pkce,
+        autoRefreshToken: true,
+      ),
     );
     _initialized = true;
   }
