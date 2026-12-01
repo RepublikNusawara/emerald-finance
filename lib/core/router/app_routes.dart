@@ -21,6 +21,7 @@ abstract final class AppRoutes {
   // Full-screen pages
   static const String addIncome = '/add-income';
   static const String addExpense = '/add-expense';
+  static const String addTransfer = '/add-transfer';
   static const String accounts = '/accounts';
   static const String budgets = '/budgets';
   static const String debts = '/debts';

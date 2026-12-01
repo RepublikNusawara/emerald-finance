@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.2.2';
+  String get appVersion => 'v0.3.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -259,6 +259,112 @@ class S {
   String continueWith(String name) => 'Continue with $name';
   String get setupNeeded => 'Setup needed';
   String signInNotSetUp(String name) => '$name sign-in is not set up yet.';
+
+
+  // ---------------------------------------------------------------- Finance (Stage 03)
+  String get currency => 'Currency';
+  String get total => 'Total';
+  String get transfer => 'Transfer';
+  String get transferSub => 'Move money between your accounts';
+  String get loading => 'Loading…';
+  String get loadMore => 'Load more';
+  String get today => 'Today';
+  String get yesterday => 'Yesterday';
+  List<String> get weekdaysShort => const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  String get uncategorized => 'Uncategorized';
+  Map<String, String> get categoryNames => const {
+        'food': 'Food & drink', 'transport': 'Transport', 'shopping': 'Shopping',
+        'bills': 'Bills & utilities', 'housing': 'Housing', 'groceries': 'Groceries',
+        'entertainment': 'Entertainment', 'health': 'Health', 'education': 'Education',
+        'travel': 'Travel', 'other_expense': 'Other', 'salary': 'Salary',
+        'business': 'Business', 'investment': 'Investment', 'gift': 'Gift',
+        'refund': 'Refund', 'other_income': 'Other',
+      };
+  // Accounts
+  String get accCash => 'Cash';
+  String get accBank => 'Bank';
+  String get accEwallet => 'E-wallet';
+  String get accCreditCard => 'Credit card';
+  String get accSavings => 'Savings';
+  String get accInvestment => 'Investment';
+  String get accOther => 'Other';
+  String get accountName => 'Account name';
+  String get accountNameHint => 'e.g. BCA, Cash wallet';
+  String get accountType => 'Account type';
+  String get openingBalance => 'Opening balance';
+  String get openingBalanceNote => 'The balance before you start tracking. Use a minus sign for credit card debt.';
+  String get currencyLockedNote => 'Currency can only change while the account has no transactions.';
+  String get editAccount => 'Edit account';
+  String get addFirstAccount => 'Add your first account';
+  String get accountSaved => 'Account saved.';
+  String get accountDeleted => 'Account deleted.';
+  String get deleteThisAccount => 'Delete this account';
+  String deleteAccountQTitle(String name) => 'Delete "$name"?';
+  String get deleteFinAccountMsg => 'All transactions in this account will also be deleted. This cannot be undone.';
+  String get totalPerCurrency => 'Total per currency';
+  // Transactions
+  String get addTransfer => 'Transfer money';
+  String get editIncome => 'Edit income';
+  String get editExpense => 'Edit expense';
+  String get editTransfer => 'Edit transfer';
+  String get saveTransfer => 'Save transfer';
+  String get amountSent => 'Amount sent';
+  String amountReceived(String currency) => 'Amount received ($currency)';
+  String get crossCurrencyNote => 'Accounts use different currencies, so enter exactly what arrived.';
+  String get transferNotIncomeNote => 'Transfers between your own accounts are never counted as income or expenses.';
+  String get transferNeedsTwo => 'You need at least two accounts to make a transfer.';
+  String get selectAccount => 'Select an account';
+  String get selectAccountForCurrency => 'Select an account to set the currency';
+  String get selectCategory => 'Select a category';
+  String get transactionSaved => 'Transaction saved.';
+  String get transactionDeleted => 'Transaction deleted.';
+  String get deleteTransaction => 'Delete transaction';
+  String get deleteTransactionQ => 'Delete transaction?';
+  String get deleteTransactionMsg => 'It will be removed from your balance and reports.';
+  String get needAccountFirst => 'Add an account first';
+  String get needAccountFirstMsg => 'Transactions are recorded in an account — cash, bank or e-wallet.';
+  String get noTransactionsCta => 'Record your first income or expense to see it here.';
+  String get noResults => 'No matches';
+  String get noResultsMsg => 'Try a different word or filter.';
+  String get groupActivityLater => 'Shared group expenses will appear here once groups are available.';
+  // Dashboard
+  String get rangeThisWeek => 'This week';
+  String get rangeThisMonth => 'This month';
+  String get rangeLastMonth => 'Last month';
+  String get rangeThisYear => 'This year';
+  String get rangeCustom => 'Custom';
+  String get acrossAccounts => 'Across all your accounts';
+  String alsoHold(String amounts) => 'Also: $amounts';
+  String get remainingBudget => 'Remaining budget (month)';
+  String get noBudgetYet => 'Budgets arrive in Stage 04';
+  String budgetOf(String limit) => 'of $limit this month';
+  String get personalFinance => 'Personal finance';
+  String get incomeVsExpense => 'Income vs expenses';
+  String last6Months(String currency) => 'Last 6 months · $currency';
+  String get spendingByCategory => 'Spending by category';
+  String get noExpensesInRange => 'No expenses in this period';
+  String moreCategories(int n) => '+ $n more categories';
+  String get weeklySpending => 'Weekly spending';
+  String get monthlyTrend => 'Monthly trend';
+  String get netCashFlow => 'Net cash flow';
+  String netCashFlow12(String currency) => 'Net cash flow, last 12 months · $currency';
+  String get upcomingPayments => 'Upcoming payments';
+  String get noUpcoming => 'Nothing due soon';
+  String get noUpcomingMsg => 'Recurring bills and debt deadlines for the next 30 days will show here.';
+  String get recurringBill => 'Recurring bill';
+  String get owesYou => 'Owes you';
+  String get youOweTo => 'You owe';
+  String get overdue => 'Overdue';
+  String dueOn(String date) => 'Due $date';
+  String get sharedGroups => 'Shared groups';
+  String get sharedGroupsSeparate => 'Group balances are kept separate from your personal totals.';
+  String get welcomeSetupTitle => 'Let\'s set up your money';
+  String get welcomeSetupMsg => 'Add an account (cash, bank or e-wallet) to start tracking your balance.';
+  String get firstTransactionTitle => 'Record your first transaction';
+  String get firstTransactionMsg => 'Add an income or expense — your dashboard updates instantly.';
+  String get vAmountInvalid => 'Enter a valid amount';
+  String get errCurrencyLocked => 'Currency cannot change once the account has transactions.';
+  String get errReceivedRequired => 'Enter the amount received for a cross-currency transfer.';
 
   // ---------------------------------------------------------------- Errors
   String get errNetwork => 'Network problem. Check your connection and try again.';
@@ -509,7 +615,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.2.2';
+  @override String get appVersion => 'v0.3.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -549,6 +655,112 @@ class SId extends S {
   @override String continueWith(String name) => 'Lanjut dengan $name';
   @override String get setupNeeded => 'Perlu diatur';
   @override String signInNotSetUp(String name) => 'Masuk dengan $name belum diatur.';
+
+
+  // Finance (Stage 03)
+  @override String get currency => 'Mata uang';
+  @override String get total => 'Total';
+  @override String get transfer => 'Transfer';
+  @override String get transferSub => 'Pindahkan uang antar akunmu';
+  @override String get loading => 'Memuat…';
+  @override String get loadMore => 'Muat lagi';
+  @override String get today => 'Hari ini';
+  @override String get yesterday => 'Kemarin';
+  @override List<String> get weekdaysShort => const ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  @override String get uncategorized => 'Tanpa kategori';
+  @override Map<String, String> get categoryNames => const {
+        'food': 'Makan & minum', 'transport': 'Transportasi', 'shopping': 'Belanja',
+        'bills': 'Tagihan & utilitas', 'housing': 'Tempat tinggal', 'groceries': 'Kebutuhan dapur',
+        'entertainment': 'Hiburan', 'health': 'Kesehatan', 'education': 'Pendidikan',
+        'travel': 'Perjalanan', 'other_expense': 'Lainnya', 'salary': 'Gaji',
+        'business': 'Usaha', 'investment': 'Investasi', 'gift': 'Hadiah',
+        'refund': 'Pengembalian dana', 'other_income': 'Lainnya',
+      };
+  // Accounts
+  @override String get accCash => 'Tunai';
+  @override String get accBank => 'Bank';
+  @override String get accEwallet => 'E-wallet';
+  @override String get accCreditCard => 'Kartu kredit';
+  @override String get accSavings => 'Tabungan';
+  @override String get accInvestment => 'Investasi';
+  @override String get accOther => 'Lainnya';
+  @override String get accountName => 'Nama akun';
+  @override String get accountNameHint => 'mis. BCA, Dompet tunai';
+  @override String get accountType => 'Jenis akun';
+  @override String get openingBalance => 'Saldo awal';
+  @override String get openingBalanceNote => 'Saldo sebelum mulai dicatat. Pakai tanda minus untuk utang kartu kredit.';
+  @override String get currencyLockedNote => 'Mata uang hanya bisa diganti selama akun belum punya transaksi.';
+  @override String get editAccount => 'Edit akun';
+  @override String get addFirstAccount => 'Tambah akun pertamamu';
+  @override String get accountSaved => 'Akun tersimpan.';
+  @override String get accountDeleted => 'Akun dihapus.';
+  @override String get deleteThisAccount => 'Hapus akun ini';
+  @override String deleteAccountQTitle(String name) => 'Hapus "$name"?';
+  @override String get deleteFinAccountMsg => 'Semua transaksi di akun ini juga akan terhapus. Tindakan ini tidak bisa dibatalkan.';
+  @override String get totalPerCurrency => 'Total per mata uang';
+  // Transactions
+  @override String get addTransfer => 'Transfer uang';
+  @override String get editIncome => 'Edit pemasukan';
+  @override String get editExpense => 'Edit pengeluaran';
+  @override String get editTransfer => 'Edit transfer';
+  @override String get saveTransfer => 'Simpan transfer';
+  @override String get amountSent => 'Jumlah dikirim';
+  @override String amountReceived(String currency) => 'Jumlah diterima ($currency)';
+  @override String get crossCurrencyNote => 'Mata uang kedua akun berbeda, jadi isi jumlah yang benar-benar diterima.';
+  @override String get transferNotIncomeNote => 'Transfer antar akunmu sendiri tidak pernah dihitung sebagai pemasukan atau pengeluaran.';
+  @override String get transferNeedsTwo => 'Kamu perlu minimal dua akun untuk transfer.';
+  @override String get selectAccount => 'Pilih akun';
+  @override String get selectAccountForCurrency => 'Pilih akun untuk menentukan mata uang';
+  @override String get selectCategory => 'Pilih kategori';
+  @override String get transactionSaved => 'Transaksi tersimpan.';
+  @override String get transactionDeleted => 'Transaksi dihapus.';
+  @override String get deleteTransaction => 'Hapus transaksi';
+  @override String get deleteTransactionQ => 'Hapus transaksi?';
+  @override String get deleteTransactionMsg => 'Transaksi akan dihapus dari saldo dan laporanmu.';
+  @override String get needAccountFirst => 'Tambah akun dulu';
+  @override String get needAccountFirstMsg => 'Transaksi dicatat di sebuah akun — tunai, bank, atau e-wallet.';
+  @override String get noTransactionsCta => 'Catat pemasukan atau pengeluaran pertamamu agar tampil di sini.';
+  @override String get noResults => 'Tidak ditemukan';
+  @override String get noResultsMsg => 'Coba kata atau filter lain.';
+  @override String get groupActivityLater => 'Pengeluaran grup akan tampil di sini setelah fitur grup tersedia.';
+  // Dashboard
+  @override String get rangeThisWeek => 'Minggu ini';
+  @override String get rangeThisMonth => 'Bulan ini';
+  @override String get rangeLastMonth => 'Bulan lalu';
+  @override String get rangeThisYear => 'Tahun ini';
+  @override String get rangeCustom => 'Pilih tanggal';
+  @override String get acrossAccounts => 'Dari semua akunmu';
+  @override String alsoHold(String amounts) => 'Juga: $amounts';
+  @override String get remainingBudget => 'Sisa anggaran (bulan ini)';
+  @override String get noBudgetYet => 'Anggaran hadir di Tahap 04';
+  @override String budgetOf(String limit) => 'dari $limit bulan ini';
+  @override String get personalFinance => 'Keuangan pribadi';
+  @override String get incomeVsExpense => 'Pemasukan vs pengeluaran';
+  @override String last6Months(String currency) => '6 bulan terakhir · $currency';
+  @override String get spendingByCategory => 'Pengeluaran per kategori';
+  @override String get noExpensesInRange => 'Belum ada pengeluaran di periode ini';
+  @override String moreCategories(int n) => '+ $n kategori lainnya';
+  @override String get weeklySpending => 'Pengeluaran mingguan';
+  @override String get monthlyTrend => 'Tren bulanan';
+  @override String get netCashFlow => 'Arus kas bersih';
+  @override String netCashFlow12(String currency) => 'Arus kas bersih, 12 bulan terakhir · $currency';
+  @override String get upcomingPayments => 'Pembayaran mendatang';
+  @override String get noUpcoming => 'Belum ada yang jatuh tempo';
+  @override String get noUpcomingMsg => 'Tagihan rutin dan tenggat utang untuk 30 hari ke depan akan tampil di sini.';
+  @override String get recurringBill => 'Tagihan rutin';
+  @override String get owesYou => 'Berutang padamu';
+  @override String get youOweTo => 'Utangmu';
+  @override String get overdue => 'Lewat jatuh tempo';
+  @override String dueOn(String date) => 'Jatuh tempo $date';
+  @override String get sharedGroups => 'Grup bersama';
+  @override String get sharedGroupsSeparate => 'Saldo grup dipisahkan dari total keuangan pribadimu.';
+  @override String get welcomeSetupTitle => 'Yuk, atur keuanganmu';
+  @override String get welcomeSetupMsg => 'Tambahkan akun (tunai, bank, atau e-wallet) untuk mulai mencatat saldo.';
+  @override String get firstTransactionTitle => 'Catat transaksi pertamamu';
+  @override String get firstTransactionMsg => 'Tambahkan pemasukan atau pengeluaran — dashboard langsung terbarui.';
+  @override String get vAmountInvalid => 'Masukkan jumlah yang valid';
+  @override String get errCurrencyLocked => 'Mata uang tidak bisa diganti karena akun sudah punya transaksi.';
+  @override String get errReceivedRequired => 'Isi jumlah yang diterima untuk transfer beda mata uang.';
 
   // Errors
   @override String get errNetwork => 'Koneksi bermasalah. Periksa internet lalu coba lagi.';

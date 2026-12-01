@@ -21,6 +21,7 @@ import '../../features/savings_goals/savings_goals_page.dart';
 import '../../features/settings/settings_page.dart';
 import '../../features/transactions/add_expense_page.dart';
 import '../../features/transactions/add_income_page.dart';
+import '../../features/transactions/add_transfer_page.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../auth/auth_controller.dart';
 import 'app_routes.dart';
@@ -108,6 +109,7 @@ final GoRouter appRouter = GoRouter(
     // Full-screen pages (pushed above the shell).
     _page(AppRoutes.addIncome, (_) => const AddIncomePage()),
     _page(AppRoutes.addExpense, (_) => const AddExpensePage()),
+    _page(AppRoutes.addTransfer, (_) => const AddTransferPage()),
     _page(AppRoutes.accounts, (_) => const AccountsPage()),
     _page(AppRoutes.budgets, (_) => const BudgetsPage()),
     _page(AppRoutes.debts, (_) => const DebtsPage()),

@@ -12,7 +12,7 @@ class PlaceholderState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
-    required this.stage,
+    this.stage,
     this.compact = false,
     this.action,
   });
@@ -20,7 +20,8 @@ class PlaceholderState extends StatelessWidget {
   final IconData icon;
   final String title;
   final String message;
-  final String stage;
+  /// Roadmap stage number; when set, a "Coming in Stage X" badge is shown.
+  final String? stage;
   final bool compact;
   final Widget? action;
 
@@ -64,8 +65,10 @@ class PlaceholderState extends StatelessWidget {
                   context.text.bodyMedium?.copyWith(color: p.textSecondary),
             ),
           ),
-          AppSpacing.gapMd,
-          StageBadge(stage: stage),
+          if (stage != null) ...[
+            AppSpacing.gapMd,
+            StageBadge(stage: stage!),
+          ],
           if (action != null) ...[AppSpacing.gapLg, action!],
         ],
       ),

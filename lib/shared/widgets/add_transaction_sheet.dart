@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/constants/feature_stages.dart';
 import '../../core/router/app_routes.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import 'icon_badge.dart';
-import 'stage_badge.dart';
 import '../../core/i18n/locale_controller.dart';
 
 /// Opened by the central Add button. Routes to the dedicated forms.
@@ -65,12 +63,13 @@ class AddTransactionSheet extends StatelessWidget {
               subtitle: s.expenseSub,
               onTap: () => open(AppRoutes.addExpense),
             ),
-            AppSpacing.gapLg,
-            Center(
-              child: StageBadge(
-                stage: FeatureStage.transactions,
-                label: s.savingTransactions,
-              ),
+            AppSpacing.gapMd,
+            _Option(
+              icon: Icons.swap_horiz_rounded,
+              color: p.info,
+              title: s.transfer,
+              subtitle: s.transferSub,
+              onTap: () => open(AppRoutes.addTransfer),
             ),
           ],
         ),

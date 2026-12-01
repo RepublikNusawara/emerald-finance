@@ -14,3 +14,4 @@ export 'feedback.dart';
 export 'form_fields.dart';
 export 'user_avatar.dart';
 export 'brand_logo.dart';
+export 'charts.dart';

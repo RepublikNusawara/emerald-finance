@@ -1,24 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/feature_stages.dart';
+import '../../../core/finance/money.dart';
+import '../../../core/i18n/locale_controller.dart';
 import '../../../core/router/app_routes.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
 import '../../../shared/widgets/app_card.dart';
-import '../../../core/i18n/locale_controller.dart';
+import '../../finance/data/models.dart';
 
-/// Hero card. Shows "—" until accounts are connected (no fake numbers).
+/// Hero card: balance for the selected currency, other currencies listed
+/// separately (never added together), and income/expense for the range.
 class BalanceCard extends StatelessWidget {
-  const BalanceCard({super.key});
+  const BalanceCard({
+    super.key,
+    required this.data,
+    required this.rangeLabel,
+  });
+
+  final DashboardData? data;
+  final String rangeLabel;
 
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    const onHero = AppColors.white;
     final s = context.s;
+    const onHero = AppColors.white;
+    final d = data;
+    final others = d == null
+        ? const <CurrencyAmount>[]
+        : d.balances.where((b) => b.currency != d.currency).toList();
 
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.xl),
@@ -54,19 +67,31 @@ class BalanceCard extends StatelessWidget {
                         ?.copyWith(color: onHero.faded(0.75)),
                   ),
                   const Spacer(),
-                  _Pill(text: '${s.accounts} · ${s.stage(FeatureStage.accounts)}'),
+                  if (d != null) _Pill(text: d.currency),
                 ],
               ),
               AppSpacing.gapSm,
-              Text(
-                '—',
-                style: AppTypography.amount(size: 38, color: onHero),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  d == null || !d.hasAccounts
+                      ? '—'
+                      : Money.format(d.balance, d.currency),
+                  style: AppTypography.amount(size: 36, color: onHero),
+                ),
               ),
               AppSpacing.gapXs,
               Text(
-                s.connectAccountsMsg,
+                d == null || !d.hasAccounts
+                    ? s.connectAccountsMsg
+                    : others.isEmpty
+                        ? s.acrossAccounts
+                        : s.alsoHold(others
+                            .map((b) => Money.format(b.amount, b.currency))
+                            .join(' · ')),
                 style: context.text.bodySmall
-                    ?.copyWith(color: onHero.faded(0.65)),
+                    ?.copyWith(color: onHero.faded(0.7)),
               ),
               AppSpacing.gapXl,
               Row(
@@ -74,6 +99,9 @@ class BalanceCard extends StatelessWidget {
                   Expanded(
                     child: _MiniStat(
                       label: s.income,
+                      value: d == null
+                          ? '—'
+                          : Money.format(d.income, d.currency),
                       icon: Icons.south_west_rounded,
                       color: AppColors.emerald300,
                     ),
@@ -82,11 +110,20 @@ class BalanceCard extends StatelessWidget {
                   Expanded(
                     child: _MiniStat(
                       label: s.expenses,
+                      value: d == null
+                          ? '—'
+                          : Money.format(d.expense, d.currency),
                       icon: Icons.north_east_rounded,
                       color: AppColors.red400,
                     ),
                   ),
                 ],
+              ),
+              AppSpacing.gapSm,
+              Text(
+                rangeLabel,
+                style: context.text.labelSmall
+                    ?.copyWith(color: onHero.faded(0.6)),
               ),
             ],
           ),
@@ -99,11 +136,13 @@ class BalanceCard extends StatelessWidget {
 class _MiniStat extends StatelessWidget {
   const _MiniStat({
     required this.label,
+    required this.value,
     required this.icon,
     required this.color,
   });
 
   final String label;
+  final String value;
   final IconData icon;
   final Color color;
 
@@ -134,14 +173,20 @@ class _MiniStat extends StatelessWidget {
               children: [
                 Text(
                   label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: context.text.labelSmall
                       ?.copyWith(color: AppColors.white.faded(0.65)),
                 ),
-                Text(
-                  '—',
-                  style: AppTypography.amount(
-                    size: 16,
-                    color: AppColors.white,
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    value,
+                    style: AppTypography.amount(
+                      size: 16,
+                      color: AppColors.white,
+                    ),
                   ),
                 ),
               ],

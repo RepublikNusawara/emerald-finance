@@ -121,12 +121,18 @@ class SelectOption<T> {
     required this.label,
     this.leading,
     this.subtitle,
+    this.icon,
+    this.iconColor,
   });
 
   final T value;
   final String label;
   final String? leading;
   final String? subtitle;
+
+  /// Optional icon shown instead of [leading] text.
+  final IconData? icon;
+  final Color? iconColor;
 }
 
 /// Tappable field that opens a searchable bottom-sheet picker.
@@ -170,7 +176,9 @@ class SelectField<T> extends FormField<T> {
                   decoration: InputDecoration(
                     hintText: hint ?? context.s.select,
                     errorText: state.errorText,
-                    prefixIcon: selected?.leading == null
+                    prefixIcon: selected?.icon != null
+                        ? Icon(selected!.icon, color: selected.iconColor)
+                        : selected?.leading == null
                         ? null
                         : Padding(
                             padding: const EdgeInsets.only(
@@ -261,9 +269,11 @@ class _SelectSheetState<T> extends State<_SelectSheet<T>> {
         final o = items[i];
         final isSel = o.value == widget.selected;
         return ListTile(
-          leading: o.leading == null
-              ? null
-              : Text(o.leading!, style: const TextStyle(fontSize: 22)),
+          leading: o.icon != null
+              ? Icon(o.icon, color: o.iconColor)
+              : o.leading == null
+                  ? null
+                  : Text(o.leading!, style: const TextStyle(fontSize: 22)),
           title: Text(o.label, style: context.text.titleSmall),
           subtitle: o.subtitle == null
               ? null

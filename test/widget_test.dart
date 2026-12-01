@@ -1,5 +1,7 @@
 import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
+import 'package:emerald_finance/core/finance/money.dart';
+import 'package:emerald_finance/features/home/dashboard_filter.dart';
 import 'package:emerald_finance/core/i18n/strings.dart';
 import 'package:emerald_finance/core/router/app_routes.dart';
 import 'package:emerald_finance/core/utils/date_labels.dart';
@@ -65,5 +67,30 @@ void main() {
     expect(p.initials, 'JT');
     expect(p.pref(NotificationPref.budgetAlerts), isTrue);
     expect(p.pref(NotificationPref.productUpdates), isFalse);
+  });
+
+  test('money parse & format (English separators)', () {
+    expect(Money.parse('1,250.50', 'AUD'), 1250.5);
+    expect(Money.parse('1.250', 'AUD'), 1250);
+    expect(Money.parse('12.5', 'AUD'), 12.5);
+    expect(Money.parse('1.250.000', 'IDR'), 1250000);
+    expect(Money.parse('abc', 'IDR'), isNull);
+    expect(Money.parse('0', 'IDR'), isNull);
+    expect(Money.format(1250000, 'IDR'), 'Rp 1,250,000');
+    expect(Money.format(1250.5, 'AUD'), r'A$1,250.50');
+    expect(Money.format(-20, 'USD'), r'−$20.00');
+    expect(Money.compact(1500000, 'IDR'), '1.5M');
+  });
+
+  test('dashboard ranges', () {
+    final now = DateTime(2026, 12, 2); // Wednesday
+    final w = DashboardRange.preset(RangePreset.thisWeek, now: now);
+    expect(w.from, DateTime(2026, 11, 30));
+    expect(w.to, DateTime(2026, 12, 6));
+    final lm = DashboardRange.preset(RangePreset.lastMonth, now: now);
+    expect(lm.from, DateTime(2026, 11, 1));
+    expect(lm.to, DateTime(2026, 11, 30));
+    final y = DashboardRange.preset(RangePreset.thisYear, now: now);
+    expect(y.to, DateTime(2026, 12, 31));
   });
 }

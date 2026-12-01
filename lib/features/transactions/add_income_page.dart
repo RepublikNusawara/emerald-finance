@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../finance/data/models.dart';
 import 'widgets/transaction_form.dart';
 
 class AddIncomePage extends StatelessWidget {
@@ -7,5 +8,5 @@ class AddIncomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      const TransactionForm(kind: TransactionKind.income);
+      const TransactionForm(kind: TxnType.income);
 }
