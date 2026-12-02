@@ -5,6 +5,7 @@ import '../../core/auth/auth_controller.dart';
 import '../../core/auth/session_prefs.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/router/app_routes.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../shared/widgets/widgets.dart';
 import 'data/group_models.dart';
