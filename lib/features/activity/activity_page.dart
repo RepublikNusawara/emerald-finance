@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/constants/feature_stages.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/router/app_routes.dart';
@@ -17,6 +16,7 @@ import '../finance/data/finance_store.dart';
 import '../finance/data/models.dart';
 import '../finance/ui/finance_visuals.dart';
 import '../finance/ui/transaction_tile.dart';
+import '../groups/ui/group_activity_list.dart';
 import 'transaction_filter_sheet.dart';
 
 enum ActivityFilter { all, income, expense, transfer, group }
@@ -291,14 +291,7 @@ class _ActivityPageState extends State<ActivityPage> {
         ],
         AppSpacing.gapXl,
         if (_filter == ActivityFilter.group)
-          AppCard(
-            child: PlaceholderState(
-              icon: Icons.groups_rounded,
-              title: s.noGroups,
-              message: s.groupActivityLater,
-              stage: FeatureStage.groups,
-            ),
-          )
+          const GroupActivityList()
         else if (_loading)
           const AsyncStateView(loading: true, error: null, onRetry: _noop)
         else if (_error != null && _items.isEmpty)

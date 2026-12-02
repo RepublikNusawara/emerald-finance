@@ -36,4 +36,9 @@ abstract final class AppRoutes {
   /// Nested under [groups]: /groups/:groupId
   static const String groupDetailsSegment = ':groupId';
   static String groupDetails(String groupId) => '$groups/$groupId';
+
+  /// Invitation landing page — reachable signed in or out.
+  static const String joinPrefix = '/join';
+  static const String join = '$joinPrefix/:token';
+  static String joinGroup(String token) => '$joinPrefix/$token';
 }

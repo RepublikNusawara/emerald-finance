@@ -5,6 +5,7 @@ abstract final class SessionPrefs {
   static const _rememberKey = 'remember_session';
   static const _themeKey = 'theme_mode';
   static const _languageKey = 'language';
+  static const _pendingInviteKey = 'pending_group_invite';
 
   static SharedPreferences? _prefs;
 
@@ -26,4 +27,11 @@ abstract final class SessionPrefs {
 
   static Future<void> setLanguage(String value) async =>
       _prefs?.setString(_languageKey, value);
+
+  /// Group invite token opened while signed out; resumed after sign-in.
+  static String? get pendingInvite => _prefs?.getString(_pendingInviteKey);
+
+  static Future<void> setPendingInvite(String? token) async => token == null
+      ? _prefs?.remove(_pendingInviteKey)
+      : _prefs?.setString(_pendingInviteKey, token);
 }

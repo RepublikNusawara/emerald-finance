@@ -1,0 +1,288 @@
+import 'dart:async';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+import '../../../core/auth/auth_controller.dart';
+import '../../../core/auth/auth_errors.dart';
+import '../../../core/finance/money.dart';
+import '../../../core/services/supabase_service.dart';
+import 'group_models.dart';
+
+/// Shared groups. Every write goes through a security-definer RPC that checks
+/// membership, permissions and split maths on the server. Group expenses live
+/// in their own tables and are never posted as personal transactions.
+abstract final class GroupRepository {
+  static SupabaseClient get _db => SupabaseService.require;
+
+  static const bucket = 'group-files';
+
+  /// Base URL of the deployed web app, used for shareable invite links.
+  static const webBase = 'https://republiknusawara.github.io/emerald-finance/';
+
+  static String inviteLink(String token) => '$webBase#/join/$token';
+
+  /// Accepts a full invite link or a bare token.
+  static String? tokenFrom(String input) {
+    final t = input.trim();
+    if (t.isEmpty) return null;
+    final m = RegExp(r'join/([A-Za-z0-9]+)').firstMatch(t);
+    if (m != null) return m.group(1);
+    return RegExp(r'^[A-Za-z0-9]{16,}$').hasMatch(t) ? t : null;
+  }
+
+  static String _d(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  static Future<T> _guard<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } catch (e) {
+      throw AuthErrors.message(e);
+    }
+  }
+
+  static Future<dynamic> _rpc(String fn, [Map<String, dynamic>? params]) =>
+      _db.rpc(fn, params: params);
+
+  // ---------------------------------------------------------------- Reads
+  static Future<List<GroupSummary>> myGroups() => _guard(() async {
+        final rows = await _rpc('my_groups') as List;
+        return [for (final r in rows) GroupSummary.fromJson(r as Map<String, dynamic>)];
+      });
+
+  static Future<List<PendingInvite>> myInvitations() => _guard(() async {
+        final rows = await _rpc('my_invitations') as List;
+        return [for (final r in rows) PendingInvite.fromJson(r as Map<String, dynamic>)];
+      });
+
+  static Future<GroupOverview> overview(String groupId) => _guard(() async {
+        final j = await _rpc('group_overview', {'p_group': groupId});
+        return GroupOverview.fromJson(j as Map<String, dynamic>);
+      });
+
+  static Future<GroupExpenseDetail> expense(String id) => _guard(() async {
+        final j = await _rpc('group_expense_detail', {'p_id': id});
+        return GroupExpenseDetail.fromJson(j as Map<String, dynamic>);
+      });
+
+  static Future<List<GroupExpenseItem>> activity({int limit = 40}) => _guard(() async {
+        final rows = await _rpc('my_group_activity', {'p_limit': limit}) as List;
+        return [for (final r in rows) GroupExpenseItem.fromJson(r as Map<String, dynamic>)];
+      });
+
+  static Future<InvitePreview> preview(String token) => _guard(() async {
+        final j = await _rpc('preview_invitation', {'p_token': token});
+        return InvitePreview.fromJson(j as Map<String, dynamic>);
+      });
+
+  // ---------------------------------------------------------------- Groups
+  static Future<String> createGroup({
+    required String name,
+    String? description,
+    required GroupType type,
+    required String currency,
+  }) =>
+      _guard(() async => await _rpc('create_group', {
+            'p_name': name.trim(),
+            'p_description': description?.trim() ?? '',
+            'p_type': type.name,
+            'p_currency': currency,
+          }) as String);
+
+  static Future<void> updateGroup({
+    required String id,
+    required String name,
+    String? description,
+    required GroupType type,
+    required String currency,
+    String? imagePath,
+    bool clearImage = false,
+  }) =>
+      _guard(() => _rpc('update_group', {
+            'p_group': id,
+            'p_name': name.trim(),
+            'p_description': description?.trim() ?? '',
+            'p_type': type.name,
+            'p_currency': currency,
+            'p_image_path': imagePath,
+            'p_clear_image': clearImage,
+          }));
+
+  static Future<void> deleteGroup(String id) =>
+      _guard(() => _rpc('delete_group', {'p_group': id}));
+
+  static Future<void> leaveGroup(String id) =>
+      _guard(() => _rpc('leave_group', {'p_group': id}));
+
+  static Future<void> removeMember(String groupId, String userId) =>
+      _guard(() => _rpc('remove_member', {'p_group': groupId, 'p_user': userId}));
+
+  // ---------------------------------------------------------------- Invitations
+  static Future<GroupInvite> createInvitation(String groupId, {String? email}) =>
+      _guard(() async {
+        final j = await _rpc('create_invitation', {'p_group': groupId, 'p_email': email}) as Map;
+        return GroupInvite(id: j['id'] as String, token: j['token'] as String, email: j['email'] as String?);
+      });
+
+  static Future<void> revokeInvitation(String id) =>
+      _guard(() => _rpc('revoke_invitation', {'p_id': id}));
+
+  static Future<String> acceptInvitation(String token) =>
+      _guard(() async => await _rpc('accept_invitation', {'p_token': token}) as String);
+
+  static Future<void> declineInvitation(String id) =>
+      _guard(() => _rpc('decline_invitation', {'p_id': id}));
+
+  // ---------------------------------------------------------------- Expenses
+  /// [splits]: user id → value (exact amount, percent or share weight).
+  /// For [SplitMethod.equal] it is ignored; for [SplitMethod.selected] only
+  /// the keys matter.
+  static Future<String> saveExpense({
+    required String groupId,
+    String? id,
+    required String description,
+    required double amount,
+    required String currency,
+    required String paidBy,
+    required DateTime date,
+    String? categoryId,
+    required SplitMethod method,
+    String? notes,
+    String? receiptPath,
+    required Map<String, double> splits,
+  }) =>
+      _guard(() async => await _rpc('save_group_expense', {
+            'p_group': groupId,
+            'p_expense': id,
+            'p_description': description.trim(),
+            'p_amount': Money.toDb(amount, currency),
+            'p_paid_by': paidBy,
+            'p_date': _d(date),
+            'p_category': categoryId,
+            'p_method': method.name,
+            'p_notes': notes?.trim() ?? '',
+            'p_receipt_path': receiptPath,
+            'p_splits': [
+              for (final e in splits.entries)
+                {
+                  'user_id': e.key,
+                  'value': method == SplitMethod.exact
+                      ? Money.toDb(e.value, currency)
+                      : e.value.toString(),
+                },
+            ],
+          }) as String);
+
+  /// Returns the receipt path of the deleted expense (to clean up storage).
+  static Future<void> deleteExpense(String id) => _guard(() async {
+        final path = await _rpc('delete_group_expense', {'p_id': id}) as String?;
+        if (path != null) await removeFile(path);
+      });
+
+  static Future<void> setSettled(String splitId, bool settled) =>
+      _guard(() => _rpc('set_split_settled', {'p_split': splitId, 'p_settled': settled}));
+
+  static Future<int> settleUp(String groupId, String otherUserId) => _guard(
+      () async => (await _rpc('settle_up', {'p_group': groupId, 'p_other': otherUserId}) as num).toInt());
+
+  // ---------------------------------------------------------------- Files
+  static Future<String> uploadFile(
+    String groupId,
+    Uint8List bytes, {
+    required String extension,
+    String prefix = 'receipt',
+  }) =>
+      _guard(() async {
+        final ext = extension.toLowerCase().replaceAll('jpeg', 'jpg');
+        final contentType = switch (ext) {
+          'png' => 'image/png',
+          'webp' => 'image/webp',
+          'heic' => 'image/heic',
+          'pdf' => 'application/pdf',
+          _ => 'image/jpeg',
+        };
+        final rand = math.Random.secure().nextInt(1 << 31).toRadixString(36);
+        final path = '$groupId/$prefix-${DateTime.now().millisecondsSinceEpoch}-$rand.$ext';
+        await _db.storage.from(bucket).uploadBinary(
+              path,
+              bytes,
+              fileOptions: FileOptions(contentType: contentType),
+            );
+        return path;
+      });
+
+  static Future<String> fileUrl(String path) =>
+      _guard(() => _db.storage.from(bucket).createSignedUrl(path, 600));
+
+  static Future<void> removeFile(String path) async {
+    try {
+      await _db.storage.from(bucket).remove([path]);
+    } catch (_) {/* already gone */}
+  }
+}
+
+/// Bumps [revision] when any group the user belongs to changes (Realtime is
+/// filtered by RLS, so only the user's groups arrive).
+class GroupEvents extends ChangeNotifier {
+  GroupEvents._() {
+    AuthController.instance.addListener(_sync);
+    _sync();
+  }
+
+  static final GroupEvents instance = GroupEvents._();
+
+  static const _tables = [
+    'groups',
+    'group_members',
+    'group_expenses',
+    'group_expense_splits',
+    'group_invitations',
+  ];
+
+  int _revision = 0;
+  int get revision => _revision;
+  RealtimeChannel? _channel;
+  String? _uid;
+  Timer? _debounce;
+
+  void changed() {
+    _debounce?.cancel();
+    _revision++;
+    notifyListeners();
+  }
+
+  void _remote() {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 400), changed);
+  }
+
+  void _sync() {
+    if (!SupabaseService.isReady) return;
+    final uid = AuthController.instance.user?.id;
+    if (uid == _uid) return;
+    _uid = uid;
+    final client = SupabaseService.require;
+    if (_channel != null) {
+      client.removeChannel(_channel!);
+      _channel = null;
+    }
+    if (uid == null) {
+      changed();
+      return;
+    }
+    var ch = client.channel('groups-$uid');
+    for (final t in _tables) {
+      ch = ch.onPostgresChanges(
+        event: PostgresChangeEvent.all,
+        schema: 'public',
+        table: t,
+        callback: (_) => _remote(),
+      );
+    }
+    _channel = ch..subscribe();
+    changed();
+  }
+}

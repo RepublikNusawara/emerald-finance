@@ -2,6 +2,8 @@ import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
+import 'package:emerald_finance/features/groups/data/group_repository.dart';
+import 'package:emerald_finance/features/groups/ui/group_expense_form.dart';
 import 'package:emerald_finance/core/i18n/strings.dart';
 import 'package:emerald_finance/core/router/app_routes.dart';
 import 'package:emerald_finance/core/utils/date_labels.dart';
@@ -92,5 +94,23 @@ void main() {
     expect(lm.to, DateTime(2026, 11, 30));
     final y = DashboardRange.preset(RangePreset.thisYear, now: now);
     expect(y.to, DateTime(2026, 12, 31));
+  });
+
+  test('group splits match the server (largest remainder)', () {
+    final eq = GroupExpenseForm.splitMinor(100000, {'a': 1, 'b': 1, 'c': 1});
+    expect(eq, {'a': 33334, 'b': 33333, 'c': 33333});
+    final pct = GroupExpenseForm.splitMinor(99999, {'a': 50, 'b': 30, 'c': 20});
+    expect(pct, {'a': 49999, 'b': 30000, 'c': 20000});
+    final sh = GroupExpenseForm.splitMinor(30000, {'b': 1, 'c': 2});
+    expect(sh, {'b': 10000, 'c': 20000});
+    expect(GroupExpenseForm.splitMinor(1001, {'b': 1, 'c': 1}).values.reduce((a, b) => a + b), 1001);
+  });
+
+  test('invite tokens are read from links', () {
+    const t = 'a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6';
+    expect(GroupRepository.tokenFrom(GroupRepository.inviteLink(t)), t);
+    expect(GroupRepository.tokenFrom(t), t);
+    expect(GroupRepository.tokenFrom('hello'), isNull);
+    expect(AppRoutes.joinGroup(t), '/join/$t');
   });
 }

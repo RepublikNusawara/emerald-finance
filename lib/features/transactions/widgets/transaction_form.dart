@@ -2,7 +2,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
-import '../../../core/constants/feature_stages.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../core/router/app_routes.dart';
 import '../../../core/finance/money.dart';
 import '../../../core/i18n/locale_controller.dart';
 import '../../../core/i18n/strings.dart';
@@ -603,9 +605,12 @@ class _TransactionFormState extends State<TransactionForm> {
                     MenuTile(
                       icon: Icons.groups_outlined,
                       title: s.splitWithGroup,
-                      subtitle: s.personalExpense,
-                      trailing: const StageBadge(
-                          stage: FeatureStage.groups, compact: true),
+                      subtitle: s.splitWithGroupHint,
+                      onTap: () {
+                        final router = GoRouter.of(context);
+                        Navigator.of(context).pop();
+                        router.go(AppRoutes.groups);
+                      },
                     ),
                 ],
               ),

@@ -7,6 +7,7 @@ import 'core/i18n/locale_controller.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/finance/data/finance_events.dart';
+import 'features/groups/data/group_repository.dart';
 import 'features/finance/data/finance_store.dart';
 
 Future<void> main() async {
@@ -18,6 +19,7 @@ Future<void> main() async {
   await AuthController.instance.init();
   // Start realtime sync + cached accounts/categories.
   FinanceEvents.instance;
+  GroupEvents.instance;
   FinanceStore.instance.load();
   runApp(const NayaraApp());
 }

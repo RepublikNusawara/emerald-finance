@@ -11,6 +11,7 @@ import '../../features/budgets/budgets_page.dart';
 import '../../features/debts/debts_page.dart';
 import '../../features/groups/group_details_page.dart';
 import '../../features/groups/groups_page.dart';
+import '../../features/groups/join_group_page.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
 import '../../features/profile/change_password_page.dart';
@@ -25,6 +26,7 @@ import '../../features/transactions/add_income_page.dart';
 import '../../features/transactions/add_transfer_page.dart';
 import '../../shared/widgets/app_shell.dart';
 import '../auth/auth_controller.dart';
+import '../auth/session_prefs.dart';
 import 'app_routes.dart';
 
 final GlobalKey<NavigatorState> rootNavigatorKey =
@@ -44,13 +46,22 @@ String? _guard(BuildContext context, GoRouterState state) {
   final loc = state.matchedLocation;
   final isPublic = AppRoutes.publicRoutes.contains(loc);
 
+  if (loc.startsWith('${AppRoutes.joinPrefix}/')) return null;
+
   if (auth.inPasswordRecovery) {
     return loc == AppRoutes.resetPassword ? null : AppRoutes.resetPassword;
   }
   if (!auth.isSignedIn) {
     return isPublic ? null : AppRoutes.login;
   }
-  if (isPublic || loc == AppRoutes.resetPassword) return AppRoutes.home;
+  if (isPublic || loc == AppRoutes.resetPassword) {
+    final invite = SessionPrefs.pendingInvite;
+    return invite != null ? AppRoutes.joinGroup(invite) : AppRoutes.home;
+  }
+  // Returning from an OAuth sign-in lands on home: resume a pending invite.
+  if (loc == AppRoutes.home && SessionPrefs.pendingInvite != null) {
+    return AppRoutes.joinGroup(SessionPrefs.pendingInvite!);
+  }
   return null;
 }
 
@@ -121,5 +132,6 @@ final GoRouter appRouter = GoRouter(
     _page(AppRoutes.settings, (_) => const SettingsPage()),
     _page(AppRoutes.recurring, (_) => const RecurringPage()),
     _page(AppRoutes.changePassword, (_) => const ChangePasswordPage()),
+    _page(AppRoutes.join, (s) => JoinGroupPage(token: s.pathParameters['token'] ?? '')),
   ],
 );

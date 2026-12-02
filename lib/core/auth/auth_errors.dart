@@ -49,6 +49,17 @@ abstract final class AuthErrors {
         return t.errReceivedRequired;
       }
       if (m.contains('Account is archived')) return t.errAccountArchived;
+      if (m.contains('Settle your balances')) return t.errSettleBeforeLeaving;
+      if (m.contains('unsettled balances')) return t.errMemberHasBalance;
+      if (m.contains('invalid or has expired')) return t.errInviteInvalid;
+      if (m.contains('different email')) return t.errInviteOtherEmail;
+      if (m.contains('Already a member')) return t.errAlreadyMember;
+      if (m.contains('Exact amounts')) return t.errSplitExact;
+      if (m.contains('Percentages must')) return t.errSplitPercent;
+      if (m.contains('Choose at least one')) return t.errSplitParticipants;
+      if (m.contains('cannot change once it has expenses')) return t.errGroupCurrencyLocked;
+      if (m.contains('Group not found')) return t.errGroupNotFound;
+      if (m.startsWith('Only the')) return t.errNotAllowed;
       return t.errSaveFailed;
     }
     if (error is StorageException) {

@@ -31,10 +31,14 @@ class AttachmentPicker extends StatefulWidget {
     required this.label,
     required this.onChanged,
     this.existingPath,
+    this.resolveUrl,
   });
 
   final String label;
   final String? existingPath;
+
+  /// Signed-URL loader for [existingPath] (defaults to personal attachments).
+  final Future<String> Function(String path)? resolveUrl;
   final void Function(PickedAttachment? picked, bool removed) onChanged;
 
   static const maxBytes = 10 * 1024 * 1024;
@@ -166,7 +170,9 @@ class _AttachmentPickerState extends State<AttachmentPicker> {
                         ? (_picked!.isPdf
                             ? const _PdfThumb()
                             : Image.memory(_picked!.bytes, fit: BoxFit.cover))
-                        : AttachmentThumb(path: widget.existingPath!),
+                        : AttachmentThumb(
+                            path: widget.existingPath!,
+                            resolveUrl: widget.resolveUrl),
                   ),
                 ),
                 AppSpacing.gapMd,
@@ -213,10 +219,16 @@ class _PdfThumb extends StatelessWidget {
 
 /// Thumbnail of a stored attachment (signed URL, private bucket).
 class AttachmentThumb extends StatelessWidget {
-  const AttachmentThumb({super.key, required this.path, this.fit = BoxFit.cover});
+  const AttachmentThumb({
+    super.key,
+    required this.path,
+    this.fit = BoxFit.cover,
+    this.resolveUrl,
+  });
 
   final String path;
   final BoxFit fit;
+  final Future<String> Function(String path)? resolveUrl;
 
   bool get isPdf => path.toLowerCase().endsWith('.pdf');
 
@@ -224,7 +236,7 @@ class AttachmentThumb extends StatelessWidget {
   Widget build(BuildContext context) {
     if (isPdf) return const _PdfThumb();
     return FutureBuilder<String>(
-      future: FinanceRepository.attachmentUrl(path),
+      future: (resolveUrl ?? FinanceRepository.attachmentUrl)(path),
       builder: (context, snap) {
         if (!snap.hasData) {
           return const Center(
@@ -247,9 +259,13 @@ class AttachmentThumb extends StatelessWidget {
 }
 
 /// Opens a stored attachment in the browser / system viewer.
-Future<void> openAttachment(BuildContext context, String path) async {
+Future<void> openAttachment(
+  BuildContext context,
+  String path, {
+  Future<String> Function(String path)? resolveUrl,
+}) async {
   try {
-    final url = await FinanceRepository.attachmentUrl(path);
+    final url = await (resolveUrl ?? FinanceRepository.attachmentUrl)(path);
     await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
   } catch (e) {
     if (context.mounted) AppToast.error(context, '$e');

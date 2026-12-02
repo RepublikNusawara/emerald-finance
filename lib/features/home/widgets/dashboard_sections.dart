@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../core/constants/feature_stages.dart';
 import '../../../core/finance/money.dart';
 import '../../../core/i18n/locale_controller.dart';
 import '../../../core/i18n/strings.dart';
@@ -17,6 +16,9 @@ import '../../accounts/account_editor_sheet.dart';
 import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
 import '../../finance/ui/finance_visuals.dart';
+import '../../groups/data/group_models.dart';
+import '../../groups/data/group_repository.dart';
+import '../../groups/ui/group_visuals.dart';
 
 String _month(S s, DateTime m) => s.monthsShort[m.month - 1];
 String _monthYear(S s, DateTime m) => '${s.monthsShort[m.month - 1]} ${m.year}';
@@ -456,30 +458,93 @@ class UpcomingPayments extends StatelessWidget {
 }
 
 /// Shared group balances are kept apart from personal figures.
-class SharedGroupsSummary extends StatelessWidget {
+class SharedGroupsSummary extends StatefulWidget {
   const SharedGroupsSummary({super.key});
+
+  @override
+  State<SharedGroupsSummary> createState() => _SharedGroupsSummaryState();
+}
+
+class _SharedGroupsSummaryState extends State<SharedGroupsSummary> {
+  final _events = GroupEvents.instance;
+  List<GroupSummary>? _groups;
+
+  @override
+  void initState() {
+    super.initState();
+    _events.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _events.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final g = await GroupRepository.myGroups();
+      if (mounted) setState(() => _groups = g);
+    } catch (_) {
+      if (mounted) setState(() => _groups ??= const []);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
+    final groups = _groups ?? const <GroupSummary>[];
+
+    // Net per currency across groups (never mixed with personal totals).
+    final net = <String, double>{};
+    for (final g in groups) {
+      net[g.currency] = (net[g.currency] ?? 0) + g.myNet;
+    }
+    final open = net.entries.where((e) => e.value != 0).toList();
+
     return AppCard(
       onTap: () => context.go(AppRoutes.groups),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          IconBadge(icon: Icons.groups_outlined, color: context.colors.primary),
-          AppSpacing.gapMd,
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(s.sharedGroups, style: context.text.titleSmall),
-                const SizedBox(height: AppSpacing.xxs),
-                Text(s.sharedGroupsSeparate, style: context.text.bodySmall),
-              ],
-            ),
+          Row(
+            children: [
+              IconBadge(icon: Icons.groups_outlined, color: context.colors.primary),
+              AppSpacing.gapMd,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.sharedGroups, style: context.text.titleSmall),
+                    const SizedBox(height: AppSpacing.xxs),
+                    Text(
+                      groups.isEmpty ? s.sharedGroupsSeparate : s.groupsCountNote(groups.length),
+                      style: context.text.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
+            ],
           ),
-          AppSpacing.gapSm,
-          const StageBadge(stage: FeatureStage.groups, compact: true),
+          if (groups.isNotEmpty) ...[
+            AppSpacing.gapMd,
+            if (open.isEmpty)
+              Text(s.allSettledShort, style: context.text.bodyMedium?.copyWith(color: context.palette.income))
+            else
+              for (final e in open)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpacing.xxs),
+                  child: Text(
+                    GroupVisuals.netLabel(s, e.value, e.key),
+                    style: context.text.bodyMedium?.copyWith(
+                      color: GroupVisuals.netColor(context, e.value),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+          ],
         ],
       ),
     );
