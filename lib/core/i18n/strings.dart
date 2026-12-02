@@ -823,7 +823,6 @@ class S {
   String overAmount(String a) => '$a over';
   String budgetLimitOf(String a) => 'Limit $a';
   String get budgetEligibleNote => 'Only personal expenses count. Transfers, debt movements and group expenses are never included.';
-  String get budgetAlerts => 'Budget alerts';
   String get categoryProgress => 'Category spending progress';
   String otherBudgetsCount(int n) => n == 1 ? '1 upcoming or ended budget' : '$n upcoming or ended budgets';
   String get budgetAnalytics => 'Analytics';
@@ -1686,7 +1685,6 @@ class SId extends S {
   @override String overAmount(String a) => 'lebih $a';
   @override String budgetLimitOf(String a) => 'Batas $a';
   @override String get budgetEligibleNote => 'Hanya pengeluaran pribadi yang dihitung. Transfer, pergerakan utang dan pengeluaran grup tidak pernah dihitung.';
-  @override String get budgetAlerts => 'Peringatan anggaran';
   @override String get categoryProgress => 'Progres pengeluaran per kategori';
   @override String otherBudgetsCount(int n) => '$n anggaran mendatang atau selesai';
   @override String get budgetAnalytics => 'Analitik';
