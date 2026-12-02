@@ -2,6 +2,7 @@ import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
+import 'package:emerald_finance/features/budgets/data/budget_models.dart';
 import 'package:emerald_finance/features/debts/data/debt_models.dart';
 import 'package:emerald_finance/features/groups/data/group_models.dart';
 import 'package:emerald_finance/features/groups/data/group_repository.dart';
@@ -172,5 +173,34 @@ void main() {
     expect(d.status, DebtStatus.overdue);
     expect(d.isOpen, isTrue);
     expect(DebtDirection.iOwe.db, 'i_owe');
+  });
+
+  test('budget overview parses periods, alerts and totals', () {
+    final o = BudgetsOverview.fromJson({
+      'budgets': [
+        {
+          'id': 'b1', 'name': 'Food', 'category_id': 'c1', 'category_slug': 'food',
+          'amount': 1000000, 'currency': 'IDR', 'start_date': '2026-12-01', 'end_date': null,
+          'recurrence': 'monthly', 'state': 'active', 'period_start': '2026-12-01',
+          'period_end': '2026-12-31', 'spent': '1000001.00', 'remaining': '-1.00', 'pct': 100.0,
+          'alert': 'exceeded', 'prev_spent': '400000.00',
+        },
+        {
+          'id': 'b2', 'name': null, 'category_id': null, 'amount': 100, 'currency': 'USD',
+          'start_date': '2027-02-01', 'recurrence': 'yearly', 'state': 'upcoming',
+          'remaining': 100, 'alert': null,
+        },
+      ],
+      'totals': [
+        {'currency': 'IDR', 'allocated': 1000000, 'spent': 1000001, 'remaining': -1, 'pct': 100, 'count': 1},
+      ],
+    });
+    expect(o.budgets.first.alert, BudgetAlert.exceeded);
+    expect(o.budgets.first.progress, 1);
+    expect(o.budgets.first.prevSpent, 400000);
+    expect(o.budgets.last.state, BudgetState.upcoming);
+    expect(o.budgets.last.recurrence, BudgetRecurrence.yearly);
+    expect(o.alerts.length, 1);
+    expect(o.totals.single.remaining, -1);
   });
 }

@@ -94,6 +94,7 @@ class SummaryStats extends StatelessWidget {
           note: remaining == null
               ? s.noBudgetYet
               : s.budgetOf(Money.format(data.budgetLimit!, c)),
+          onTap: () => context.push(AppRoutes.budgets),
         ),
       ];
       if (wide) {

@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.8.0';
+  String get appVersion => 'v0.9.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -336,7 +336,7 @@ class S {
   String get rangeCustom => 'Custom';
   String get acrossAccounts => 'Across all your accounts';
   String alsoHold(String amounts) => 'Also: $amounts';
-  String get remainingBudget => 'Remaining budget (month)';
+  String get remainingBudget => 'Remaining budget';
   String get noBudgetYet => 'Budgets coming soon';
   String budgetOf(String limit) => 'of $limit this month';
   String get personalFinance => 'Personal finance';
@@ -803,6 +803,68 @@ class S {
   String get dmBorrowed => 'Borrowed';
   String get dmRepaidToMe => 'Repaid to you';
   String get dmIRepaid => 'You repaid';
+
+  // ---------------------------------------------------------------- Budgets (Stage 09)
+  String get allExpenses => 'All expenses';
+  String get brOnce => 'One-time';
+  String get brWeekly => 'Weekly';
+  String get brMonthly => 'Monthly';
+  String get brYearly => 'Yearly';
+  String get alert80 => '80% of the budget used';
+  String get alert90 => '90% used — almost at the limit';
+  String get alert100 => 'Budget fully used (100%)';
+  String get alertExceeded => 'Over budget';
+  String startsOn(String d) => 'Starts $d';
+  String endedOn(String d) => 'Ended $d';
+  String get lastDay => 'last day';
+  String daysLeftN(int n) => n == 1 ? '1 day left' : '$n days left';
+  String spentOf(String a, String b) => '$a of $b';
+  String leftAmount(String a) => '$a left';
+  String overAmount(String a) => '$a over';
+  String budgetLimitOf(String a) => 'Limit $a';
+  String get budgetEligibleNote => 'Only personal expenses count. Transfers, debt movements and group expenses are never included.';
+  String get budgetAlerts => 'Budget alerts';
+  String get categoryProgress => 'Category spending progress';
+  String otherBudgetsCount(int n) => n == 1 ? '1 upcoming or ended budget' : '$n upcoming or ended budgets';
+  String get budgetAnalytics => 'Analytics';
+  String get thisPeriod => 'Current period';
+  String get totalAllocated => 'Allocated';
+  String get overBudget => 'Over budget';
+  String get budgetLabel => 'Budget';
+  String get actualSpending => 'Actual';
+  String get monthlyBudget => 'Monthly budget';
+  String get lastMonth => 'Last month';
+  String get actualVsBudget => 'Actual spending vs budget';
+  String get noActiveBudgets => 'No budgets running right now.';
+  String get thisVsLastMonth => 'This month vs last month';
+  String get change => 'Change';
+  String get spendingVsBudget6m => 'Spending vs budget · 6 months';
+  String get noMonthlyBudgetNote => 'Add a monthly budget to compare it here.';
+  String get categoryPerformance => 'Category performance';
+  String get noPreviousPeriod => 'No previous period yet';
+  String prevPeriodSpent(String a) => 'Previous period: $a';
+  String get editBudget => 'Edit budget';
+  String get budgetAmount => 'Budget amount';
+  String get budgetName => 'Budget name';
+  String get budgetNameHint => 'e.g. Groceries';
+  String get recurrence => 'Recurrence';
+  String recurrenceHelp(String r) => switch (r) {
+        'none' => 'Runs once, from the start date to the end date.',
+        'weekly' => 'Resets every 7 days from the start date.',
+        'yearly' => 'Resets every year on the start date.',
+        _ => 'Resets every month on the start date’s day.',
+      };
+  String get startDate => 'Start date';
+  String get endDateOptional => 'End date (optional)';
+  String get oneOffNeedsEnd => 'A one-time budget needs an end date.';
+  String get budgetSaved => 'Budget saved';
+  String get budgetDeleted => 'Budget deleted';
+  String get deleteBudgetQ => 'Delete this budget?';
+  String get deleteBudgetMsg => 'Only the budget is removed. Your transactions stay as they are.';
+  String get previousPeriod => 'Previous period';
+  String get vsPrevious => 'vs previous';
+  String get countedExpenses => 'Expenses counted this period';
+  String get noCountedExpenses => 'No expenses in this period yet.';
 }
 
 class SId extends S {
@@ -1022,7 +1084,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.8.0';
+  @override String get appVersion => 'v0.9.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -1139,7 +1201,7 @@ class SId extends S {
   @override String get rangeCustom => 'Pilih tanggal';
   @override String get acrossAccounts => 'Dari semua akunmu';
   @override String alsoHold(String amounts) => 'Juga: $amounts';
-  @override String get remainingBudget => 'Sisa anggaran (bulan ini)';
+  @override String get remainingBudget => 'Sisa anggaran';
   @override String get noBudgetYet => 'Anggaran segera hadir';
   @override String budgetOf(String limit) => 'dari $limit bulan ini';
   @override String get personalFinance => 'Keuangan pribadi';
@@ -1604,4 +1666,66 @@ class SId extends S {
   @override String get dmBorrowed => 'Dipinjam';
   @override String get dmRepaidToMe => 'Dibayar kepadamu';
   @override String get dmIRepaid => 'Kamu membayar';
+
+  // Anggaran (Tahap 09)
+  @override String get allExpenses => 'Semua pengeluaran';
+  @override String get brOnce => 'Sekali';
+  @override String get brWeekly => 'Mingguan';
+  @override String get brMonthly => 'Bulanan';
+  @override String get brYearly => 'Tahunan';
+  @override String get alert80 => '80% anggaran terpakai';
+  @override String get alert90 => '90% terpakai — hampir habis';
+  @override String get alert100 => 'Anggaran habis (100%)';
+  @override String get alertExceeded => 'Melebihi anggaran';
+  @override String startsOn(String d) => 'Mulai $d';
+  @override String endedOn(String d) => 'Berakhir $d';
+  @override String get lastDay => 'hari terakhir';
+  @override String daysLeftN(int n) => 'sisa $n hari';
+  @override String spentOf(String a, String b) => '$a dari $b';
+  @override String leftAmount(String a) => 'sisa $a';
+  @override String overAmount(String a) => 'lebih $a';
+  @override String budgetLimitOf(String a) => 'Batas $a';
+  @override String get budgetEligibleNote => 'Hanya pengeluaran pribadi yang dihitung. Transfer, pergerakan utang dan pengeluaran grup tidak pernah dihitung.';
+  @override String get budgetAlerts => 'Peringatan anggaran';
+  @override String get categoryProgress => 'Progres pengeluaran per kategori';
+  @override String otherBudgetsCount(int n) => '$n anggaran mendatang atau selesai';
+  @override String get budgetAnalytics => 'Analitik';
+  @override String get thisPeriod => 'Periode berjalan';
+  @override String get totalAllocated => 'Dialokasikan';
+  @override String get overBudget => 'Lebih dari anggaran';
+  @override String get budgetLabel => 'Anggaran';
+  @override String get actualSpending => 'Realisasi';
+  @override String get monthlyBudget => 'Anggaran bulanan';
+  @override String get lastMonth => 'Bulan lalu';
+  @override String get actualVsBudget => 'Realisasi vs anggaran';
+  @override String get noActiveBudgets => 'Belum ada anggaran yang berjalan.';
+  @override String get thisVsLastMonth => 'Bulan ini vs bulan lalu';
+  @override String get change => 'Perubahan';
+  @override String get spendingVsBudget6m => 'Pengeluaran vs anggaran · 6 bulan';
+  @override String get noMonthlyBudgetNote => 'Tambahkan anggaran bulanan untuk membandingkannya di sini.';
+  @override String get categoryPerformance => 'Performa kategori';
+  @override String get noPreviousPeriod => 'Belum ada periode sebelumnya';
+  @override String prevPeriodSpent(String a) => 'Periode sebelumnya: $a';
+  @override String get editBudget => 'Edit anggaran';
+  @override String get budgetAmount => 'Jumlah anggaran';
+  @override String get budgetName => 'Nama anggaran';
+  @override String get budgetNameHint => 'mis. Belanja dapur';
+  @override String get recurrence => 'Pengulangan';
+  @override String recurrenceHelp(String r) => switch (r) {
+        'none' => 'Berjalan sekali, dari tanggal mulai sampai tanggal selesai.',
+        'weekly' => 'Diulang setiap 7 hari dari tanggal mulai.',
+        'yearly' => 'Diulang setiap tahun pada tanggal mulai.',
+        _ => 'Diulang setiap bulan pada tanggal yang sama dengan tanggal mulai.',
+      };
+  @override String get startDate => 'Tanggal mulai';
+  @override String get endDateOptional => 'Tanggal selesai (opsional)';
+  @override String get oneOffNeedsEnd => 'Anggaran sekali jalan perlu tanggal selesai.';
+  @override String get budgetSaved => 'Anggaran disimpan';
+  @override String get budgetDeleted => 'Anggaran dihapus';
+  @override String get deleteBudgetQ => 'Hapus anggaran ini?';
+  @override String get deleteBudgetMsg => 'Hanya anggarannya yang dihapus. Transaksimu tetap utuh.';
+  @override String get previousPeriod => 'Periode sebelumnya';
+  @override String get vsPrevious => 'vs sebelumnya';
+  @override String get countedExpenses => 'Pengeluaran yang dihitung periode ini';
+  @override String get noCountedExpenses => 'Belum ada pengeluaran di periode ini.';
 }
