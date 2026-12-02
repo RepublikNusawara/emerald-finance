@@ -350,9 +350,11 @@ class UpcomingItem {
     required this.amount,
     required this.currency,
     required this.dueDate,
+    this.id,
     this.direction,
     this.frequency,
   });
+  final String? id;
   final String kind; // bill | debt
   final String title;
   final double amount;
@@ -373,6 +375,7 @@ class DashboardData {
     required this.income,
     required this.expense,
     required this.owedToMe,
+    this.overdueDebts = 0,
     required this.iOwe,
     required this.budgetLimit,
     required this.budgetSpent,
@@ -392,6 +395,9 @@ class DashboardData {
   final double expense;
   final double owedToMe;
   final double iOwe;
+
+  /// Personal debts past their due date (any currency).
+  final int overdueDebts;
   final double? budgetLimit;
   final double budgetSpent;
   final List<CategorySpend> byCategory;
@@ -423,6 +429,7 @@ class DashboardData {
       income: _num(s['income']),
       expense: _num(s['expense']),
       owedToMe: _num(s['owed_to_me']),
+      overdueDebts: (s['overdue_debts'] as num?)?.toInt() ?? 0,
       iOwe: _num(s['i_owe']),
       budgetLimit: _numOrNull(s['budget_limit']),
       budgetSpent: _num(s['budget_spent']),
@@ -446,6 +453,7 @@ class DashboardData {
       upcoming: [
         for (final u in list('upcoming'))
           UpcomingItem(
+            id: u['id'] as String?,
             kind: u['kind'] as String,
             title: u['title'] as String,
             amount: _num(u['amount']),

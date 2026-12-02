@@ -21,6 +21,7 @@ class FinanceEvents extends ChangeNotifier {
     'accounts',
     'budgets',
     'debts',
+    'debt_payments',
     'recurring_transactions',
   ];
 

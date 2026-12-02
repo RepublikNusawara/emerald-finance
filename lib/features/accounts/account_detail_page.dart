@@ -7,6 +7,7 @@ import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../shared/widgets/widgets.dart';
+import '../debts/ui/account_debt_movements.dart';
 import '../finance/data/finance_events.dart';
 import '../finance/data/finance_repository.dart';
 import '../finance/data/finance_store.dart';
@@ -245,6 +246,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                   ),
                 ),
             ],
+            AccountDebtMovements(accountId: a.id),
           ],
         );
       },

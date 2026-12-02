@@ -2,6 +2,7 @@ import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
+import 'package:emerald_finance/features/debts/data/debt_models.dart';
 import 'package:emerald_finance/features/groups/data/group_models.dart';
 import 'package:emerald_finance/features/groups/data/group_repository.dart';
 import 'package:emerald_finance/features/groups/ui/group_expense_form.dart';
@@ -147,5 +148,29 @@ void main() {
     expect(o.myPendingSent.length, 1);
     expect(o.awaitingMyConfirmation, isEmpty);
     expect(PaymentMethod.eWallet.db, 'e_wallet');
+  });
+
+  test('debt records parse server balances and status', () {
+    final d = Debt.fromJson({
+      'id': 'd1',
+      'direction': 'owed_to_me',
+      'counterparty': 'Budi',
+      'amount': 300000,
+      'currency': 'IDR',
+      'borrowed_on': '2026-11-20',
+      'due_date': '2026-12-01',
+      'paid': '100000.00',
+      'outstanding': '200000.00',
+      'payment_count': 1,
+      'status': 'overdue',
+      'reminder_due': true,
+      'remind_days_before': 3,
+    });
+    expect(d.direction, DebtDirection.owedToMe);
+    expect(d.outstanding, 200000);
+    expect(d.progress, closeTo(1 / 3, 1e-9));
+    expect(d.status, DebtStatus.overdue);
+    expect(d.isOpen, isTrue);
+    expect(DebtDirection.iOwe.db, 'i_owe');
   });
 }

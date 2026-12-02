@@ -16,6 +16,7 @@ import '../../accounts/account_editor_sheet.dart';
 import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
 import '../../finance/ui/finance_visuals.dart';
+import '../../debts/ui/debt_detail_page.dart';
 import '../../groups/data/group_models.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/ui/group_visuals.dart';
@@ -37,8 +38,9 @@ class SummaryStats extends StatelessWidget {
     final remaining = data.budgetRemaining;
 
     Widget tile(String label, IconData icon, Color color, String? value,
-            {String? note, Color? valueColor}) =>
+            {String? note, Color? valueColor, VoidCallback? onTap}) =>
         AppCard(
+          onTap: onTap,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -77,9 +79,12 @@ class SummaryStats extends StatelessWidget {
       final wide = box.maxWidth >= 560;
       final tiles = [
         tile(s.owedToYou, Icons.south_west_rounded, p.income,
-            Money.format(data.owedToMe, c)),
+            Money.format(data.owedToMe, c),
+            onTap: () => context.push(AppRoutes.debts)),
         tile(s.youOwe, Icons.north_east_rounded, p.expense,
-            Money.format(data.iOwe, c)),
+            Money.format(data.iOwe, c),
+            note: data.overdueDebts > 0 ? s.overdueDebtsCount(data.overdueDebts) : null,
+            onTap: () => context.push(AppRoutes.debts)),
         tile(
           s.remainingBudget,
           Icons.donut_small_outlined,
@@ -440,6 +445,9 @@ class UpcomingPayments extends StatelessWidget {
                 ? s.recurringBill
                 : (isIncoming ? s.owesYou : s.youOweTo);
             return MenuTile(
+              onTap: u.kind == 'debt' && u.id != null
+                  ? () => DebtDetailPage.open(context, u.id!)
+                  : () => context.push(AppRoutes.recurring),
               icon: icon,
               color: color,
               title: u.title,
