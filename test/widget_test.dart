@@ -257,7 +257,7 @@ void main() {
       final csv = String.fromCharCodes(
           ReportExport(report: r, transactions: txns, s: const S(), title: 'Monthly').csv());
       expect(csv, contains('Currency,IDR'));
-      expect(csv, contains('Total expenses,IDR 2,000,000'));
+      expect(csv, contains('Total expenses,"IDR 2,000,000"'));
       expect(csv, contains('"Lunch, ""big"""'));
       expect(csv, contains(',-1250000,IDR,'));
       expect(ReportExport(report: r, transactions: txns, s: const S(), title: 'M').xlsx(), isNotEmpty);
