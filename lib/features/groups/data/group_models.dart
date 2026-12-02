@@ -44,6 +44,7 @@ class GroupSummary {
     required this.memberCount,
     required this.totalExpenses,
     required this.myNet,
+    this.pendingForMe = 0,
   });
 
   factory GroupSummary.fromJson(Map<String, dynamic> j) => GroupSummary(
@@ -56,6 +57,7 @@ class GroupSummary {
         memberCount: (j['member_count'] as num?)?.toInt() ?? 0,
         totalExpenses: _n(j['total_expenses']),
         myNet: _n(j['my_net']),
+        pendingForMe: (j['pending_for_me'] as num?)?.toInt() ?? 0,
       );
 
   final String id;
@@ -67,8 +69,11 @@ class GroupSummary {
   final int memberCount;
   final double totalExpenses;
 
-  /// > 0 others owe me, < 0 I owe others (unsettled only).
+  /// > 0 others owe me, < 0 I owe others (confirmed payments only).
   final double myNet;
+
+  /// Payments to me waiting for my confirmation.
+  final int pendingForMe;
 }
 
 class GroupMember {
@@ -78,6 +83,13 @@ class GroupMember {
     this.avatarUrl,
     required this.isOwner,
     required this.net,
+    this.isFormer = false,
+    this.paid = 0,
+    this.share = 0,
+    this.sent = 0,
+    this.received = 0,
+    this.pendingOut = 0,
+    this.pendingIn = 0,
   });
 
   factory GroupMember.fromJson(Map<String, dynamic> j) => GroupMember(
@@ -85,14 +97,30 @@ class GroupMember {
         name: (j['name'] as String?) ?? 'Member',
         avatarUrl: j['avatar_url'] as String?,
         isOwner: j['role'] == 'owner',
+        isFormer: j['role'] == 'former',
         net: _n(j['net']),
+        paid: _n(j['paid']),
+        share: _n(j['share']),
+        sent: _n(j['sent']),
+        received: _n(j['received']),
+        pendingOut: _n(j['pending_out']),
+        pendingIn: _n(j['pending_in']),
       );
 
   final String userId;
   final String name;
   final String? avatarUrl;
   final bool isOwner;
+  final bool isFormer;
+
+  /// paid − share + sent − received (server-calculated).
   final double net;
+  final double paid;
+  final double share;
+  final double sent;
+  final double received;
+  final double pendingOut;
+  final double pendingIn;
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
@@ -102,11 +130,87 @@ class GroupMember {
   }
 }
 
-class GroupDebt {
-  const GroupDebt(this.from, this.to, this.amount);
+/// One suggested transfer from the server's minimum-transfer plan.
+class SettlementSuggestion {
+  const SettlementSuggestion(this.from, this.to, this.amount);
   final String from;
   final String to;
   final double amount;
+}
+
+enum PaymentMethod {
+  cash,
+  bankTransfer,
+  eWallet,
+  card,
+  other;
+
+  String get db => switch (this) {
+        PaymentMethod.bankTransfer => 'bank_transfer',
+        PaymentMethod.eWallet => 'e_wallet',
+        _ => name,
+      };
+
+  static PaymentMethod parse(String? v) =>
+      PaymentMethod.values.firstWhere((m) => m.db == v, orElse: () => PaymentMethod.other);
+}
+
+enum PaymentStatus {
+  pending,
+  confirmed,
+  rejected,
+  cancelled;
+
+  static PaymentStatus parse(String? v) =>
+      PaymentStatus.values.firstWhere((m) => m.name == v, orElse: () => PaymentStatus.pending);
+}
+
+class GroupPayment {
+  const GroupPayment({
+    required this.id,
+    required this.from,
+    required this.to,
+    required this.amount,
+    required this.currency,
+    required this.method,
+    this.note,
+    this.proofPath,
+    required this.status,
+    required this.recordedBy,
+    this.respondedAt,
+    this.responseNote,
+    required this.createdAt,
+  });
+
+  factory GroupPayment.fromJson(Map<String, dynamic> j) => GroupPayment(
+        id: j['id'] as String,
+        from: j['from_user'] as String,
+        to: j['to_user'] as String,
+        amount: _n(j['amount']),
+        currency: j['currency'] as String,
+        method: PaymentMethod.parse(j['method'] as String?),
+        note: j['note'] as String?,
+        proofPath: j['proof_path'] as String?,
+        status: PaymentStatus.parse(j['status'] as String?),
+        recordedBy: j['recorded_by'] as String,
+        respondedAt: _dt(j['responded_at']),
+        responseNote: j['response_note'] as String?,
+        createdAt: _dt(j['created_at']) ?? DateTime.now(),
+      );
+
+  final String id;
+  final String from;
+  final String to;
+  final double amount;
+  final String currency;
+  final PaymentMethod method;
+  final String? note;
+  final String? proofPath;
+  final PaymentStatus status;
+  final String recordedBy;
+  final DateTime? respondedAt;
+  final String? responseNote;
+  final DateTime createdAt;
 }
 
 class GroupExpenseItem {
@@ -121,8 +225,6 @@ class GroupExpenseItem {
     this.categoryName,
     this.categoryIcon,
     this.myShare,
-    this.mySettled,
-    this.openCount = 0,
     this.groupId,
     this.groupName,
     this.paidByName,
@@ -139,8 +241,6 @@ class GroupExpenseItem {
         categoryName: j['category_name'] as String?,
         categoryIcon: j['category_icon'] as String?,
         myShare: j['my_share'] == null ? null : _n(j['my_share']),
-        mySettled: j['my_settled'] as bool?,
-        openCount: (j['open_count'] as num?)?.toInt() ?? 0,
         groupId: j['group_id'] as String?,
         groupName: j['group_name'] as String?,
         paidByName: j['paid_by_name'] as String?,
@@ -156,8 +256,6 @@ class GroupExpenseItem {
   final String? categoryName;
   final String? categoryIcon;
   final double? myShare;
-  final bool? mySettled;
-  final int openCount;
   final String? groupId;
   final String? groupName;
   final String? paidByName;
@@ -184,7 +282,10 @@ class GroupOverview {
     required this.totalExpenses,
     required this.expenseCount,
     required this.members,
-    required this.debts,
+    required this.suggestions,
+    required this.myOwe,
+    required this.myOwed,
+    required this.payments,
     required this.recent,
     required this.invitations,
   });
@@ -206,9 +307,14 @@ class GroupOverview {
       members: [
         for (final m in (j['members'] as List)) GroupMember.fromJson(m as Map<String, dynamic>)
       ],
-      debts: [
-        for (final d in (j['debts'] as List))
-          GroupDebt(d['from'] as String, d['to'] as String, _n(d['amount'])),
+      suggestions: [
+        for (final d in (j['suggestions'] as List))
+          SettlementSuggestion(d['from'] as String, d['to'] as String, _n(d['amount'])),
+      ],
+      myOwe: _n(j['my_owe']),
+      myOwed: _n(j['my_owed']),
+      payments: [
+        for (final p in (j['payments'] as List)) GroupPayment.fromJson(p as Map<String, dynamic>)
       ],
       recent: [
         for (final e in (j['recent'] as List)) GroupExpenseItem.fromJson(e as Map<String, dynamic>)
@@ -232,7 +338,13 @@ class GroupOverview {
   final double totalExpenses;
   final int expenseCount;
   final List<GroupMember> members;
-  final List<GroupDebt> debts;
+
+  /// Server plan of the fewest transfers that settles everyone, after
+  /// payments already waiting for confirmation.
+  final List<SettlementSuggestion> suggestions;
+  final double myOwe;
+  final double myOwed;
+  final List<GroupPayment> payments;
   final List<GroupExpenseItem> recent;
   final List<GroupInvite> invitations;
 
@@ -246,6 +358,15 @@ class GroupOverview {
   String nameOf(String id, {required String fallback}) => member(id)?.name ?? fallback;
 
   double get myNet => member(me)?.net ?? 0;
+
+  /// Current (non-former) members.
+  List<GroupMember> get activeMembers => [for (final m in members) if (!m.isFormer) m];
+
+  List<GroupPayment> get awaitingMyConfirmation =>
+      [for (final p in payments) if (p.status == PaymentStatus.pending && p.to == me) p];
+
+  List<GroupPayment> get myPendingSent =>
+      [for (final p in payments) if (p.status == PaymentStatus.pending && p.from == me) p];
 }
 
 class SplitShare {

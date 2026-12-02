@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.6.0';
+  String get appVersion => 'v0.7.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -584,7 +584,7 @@ class S {
   String get outstandingDebts => 'Outstanding debts';
   String owesTo(String a, String b) => '$a owes $b';
   String get memberBalances => 'Member balances';
-  String get balancesExplain => 'Balances include unpaid shares only. Mark shares as paid or use Settle up to clear them.';
+  String get balancesExplain => 'Balance = what you paid − your share + confirmed payments sent − received. Only confirmed payments count.';
   String get allSettled => 'All settled up';
   String get allSettledMsg => 'Nobody owes anything in this group.';
   String get settleUpQ => 'Settle up?';
@@ -657,6 +657,74 @@ class S {
   String get errGroupCurrencyLocked => 'The currency can’t be changed because the group already has expenses.';
   String get errGroupNotFound => 'Group not found or you are no longer a member.';
   String get errNotAllowed => 'You don’t have permission to do that.';
+
+  // ---------------------------------------------------------------- Settlement (Stage 07)
+  String get tabSettle => 'Settle up';
+  String get youAreOwedLabel => 'You are owed';
+  String get recordPayment => 'Record payment';
+  String get awaitingYourConfirmation => 'Waiting for your confirmation';
+  String paidYouAmount(String n, String a) => '$n says they paid you $a';
+  String get viewProof => 'View proof';
+  String get confirmReceived => 'Confirm received';
+  String get rejectPayment => 'Reject';
+  String get confirmPaymentQ => 'Confirm this payment?';
+  String confirmPaymentMsg(String n, String a) => 'Confirm you received $a from $n. Their balance goes down once confirmed.';
+  String get rejectPaymentQ => 'Reject this payment?';
+  String rejectPaymentMsg(String n, String a) => 'Tell $n why the $a payment is rejected or disputed. Their balance stays the same.';
+  String get rejectReasonHint => 'e.g. Not received in my account yet';
+  String rejectReason(String r) => 'Reason: $r';
+  String get paymentConfirmed => 'Payment confirmed';
+  String get paymentRejected => 'Payment rejected';
+  String get waitingForConfirmation => 'Your payments waiting for confirmation';
+  String youPaidAmountTo(String a, String n) => 'You paid $a to $n';
+  String waitingFor(String n) => 'Waiting for $n to confirm';
+  String get cancelPayment => 'Cancel payment';
+  String get cancelPaymentQ => 'Cancel this payment?';
+  String get cancelPaymentMsg => 'The payment record is withdrawn. Your balance does not change.';
+  String get paymentCancelled => 'Payment cancelled';
+  String get suggestedPayments => 'Suggested payments';
+  String paysTo(String a, String b) => '$a → $b';
+  String get pay => 'Pay';
+  String get markReceived => 'Received';
+  String suggestionsExplain(int n) => n == 1
+      ? 'One payment settles everyone. Calculated on the server from confirmed payments.'
+      : '$n payments settle everyone — the fewest transfers needed. Calculated on the server from confirmed payments.';
+  String get allSettledPendingMsg => 'Nothing left to suggest — some payments are still waiting for confirmation.';
+  String paidAndShare(String paid, String share) => 'Paid $paid · share $share';
+  String get settlementHistory => 'Settlement history';
+  String get noPaymentsYet => 'No payments recorded yet.';
+  String showAll(int n) => 'Show all ($n)';
+  String get psConfirmed => 'Confirmed';
+  String get psPending => 'Pending';
+  String get psRejected => 'Rejected';
+  String get psCancelled => 'Cancelled';
+  String get iPaid => 'I paid';
+  String get iReceived => 'I received';
+  String get paidTo => 'Paid to';
+  String get receivedFrom => 'Received from';
+  String get noOtherMembers => 'Invite someone to the group first.';
+  String outstandingUpTo(String a) => 'Outstanding: up to $a';
+  String get partialAllowed => 'You can pay part of it — the rest stays open.';
+  String vMaxAmount(String a) => 'Maximum is $a';
+  String get paymentMethod => 'Payment method';
+  String get pmCash => 'Cash';
+  String get pmBank => 'Bank transfer';
+  String get pmEwallet => 'E-wallet';
+  String get pmCard => 'Card';
+  String get pmOther => 'Other';
+  String get paymentNoteHint => 'Note (optional)';
+  String get paymentProof => 'Payment proof (optional)';
+  String needsConfirmationBy(String n) => '$n needs to confirm before your balance goes down.';
+  String get receiverConfirmsNow => 'You are the receiver, so this payment is confirmed straight away.';
+  String paymentSentForConfirmation(String n) => 'Payment recorded — waiting for $n to confirm';
+  String get paymentRecorded => 'Payment recorded and confirmed';
+  String paymentsToConfirm(int n) => n == 1 ? '1 payment to confirm' : '$n payments to confirm';
+  String owesPayer(String n) => 'Share owed to $n';
+  String get sharesSettleHelp => 'Shares are settled with payments in the Settle up tab.';
+  String get errPaymentExceeds => 'The amount is more than what is still owed.';
+  String get errNothingToSettle => 'Nothing to settle between these members.';
+  String get errPaymentNotPending => 'This payment was already handled.';
+  String get errRejectReason => 'Give a reason for rejecting.';
 }
 
 class SId extends S {
@@ -876,7 +944,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.6.0';
+  @override String get appVersion => 'v0.7.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -1240,7 +1308,7 @@ class SId extends S {
   @override String get outstandingDebts => 'Utang yang belum lunas';
   @override String owesTo(String a, String b) => '$a berutang ke $b';
   @override String get memberBalances => 'Saldo anggota';
-  @override String get balancesExplain => 'Saldo hanya menghitung bagian yang belum dibayar. Tandai lunas atau pakai Lunasi untuk menghapusnya.';
+  @override String get balancesExplain => 'Saldo = yang kamu bayar − bagianmu + pembayaran terkirim − diterima. Hanya pembayaran yang dikonfirmasi yang dihitung.';
   @override String get allSettled => 'Semua sudah lunas';
   @override String get allSettledMsg => 'Tidak ada yang berutang di grup ini.';
   @override String get settleUpQ => 'Lunasi?';
@@ -1313,4 +1381,71 @@ class SId extends S {
   @override String get errGroupCurrencyLocked => 'Mata uang tidak bisa diubah karena grup sudah punya pengeluaran.';
   @override String get errGroupNotFound => 'Grup tidak ditemukan atau kamu bukan anggota lagi.';
   @override String get errNotAllowed => 'Kamu tidak punya izin untuk itu.';
+
+  // Pelunasan (Tahap 07)
+  @override String get tabSettle => 'Pelunasan';
+  @override String get youAreOwedLabel => 'Piutangmu';
+  @override String get recordPayment => 'Catat pembayaran';
+  @override String get awaitingYourConfirmation => 'Menunggu konfirmasimu';
+  @override String paidYouAmount(String n, String a) => '$n bilang sudah membayarmu $a';
+  @override String get viewProof => 'Lihat bukti';
+  @override String get confirmReceived => 'Konfirmasi diterima';
+  @override String get rejectPayment => 'Tolak';
+  @override String get confirmPaymentQ => 'Konfirmasi pembayaran ini?';
+  @override String confirmPaymentMsg(String n, String a) => 'Konfirmasi kamu sudah menerima $a dari $n. Utangnya berkurang setelah dikonfirmasi.';
+  @override String get rejectPaymentQ => 'Tolak pembayaran ini?';
+  @override String rejectPaymentMsg(String n, String a) => 'Beri tahu $n alasan pembayaran $a ditolak atau disanggah. Utangnya tidak berubah.';
+  @override String get rejectReasonHint => 'mis. Belum masuk ke rekeningku';
+  @override String rejectReason(String r) => 'Alasan: $r';
+  @override String get paymentConfirmed => 'Pembayaran dikonfirmasi';
+  @override String get paymentRejected => 'Pembayaran ditolak';
+  @override String get waitingForConfirmation => 'Pembayaranmu yang menunggu konfirmasi';
+  @override String youPaidAmountTo(String a, String n) => 'Kamu membayar $a ke $n';
+  @override String waitingFor(String n) => 'Menunggu konfirmasi $n';
+  @override String get cancelPayment => 'Batalkan pembayaran';
+  @override String get cancelPaymentQ => 'Batalkan pembayaran ini?';
+  @override String get cancelPaymentMsg => 'Catatan pembayaran ditarik. Saldomu tidak berubah.';
+  @override String get paymentCancelled => 'Pembayaran dibatalkan';
+  @override String get suggestedPayments => 'Saran pembayaran';
+  @override String get pay => 'Bayar';
+  @override String get markReceived => 'Diterima';
+  @override String suggestionsExplain(int n) => n == 1
+      ? 'Satu pembayaran sudah melunasi semua. Dihitung di server dari pembayaran yang dikonfirmasi.'
+      : '$n pembayaran melunasi semua — jumlah transfer paling sedikit. Dihitung di server dari pembayaran yang dikonfirmasi.';
+  @override String get allSettledPendingMsg => 'Tidak ada saran lagi — beberapa pembayaran masih menunggu konfirmasi.';
+  @override String paidAndShare(String paid, String share) => 'Bayar $paid · bagian $share';
+  @override String get settlementHistory => 'Riwayat pelunasan';
+  @override String get noPaymentsYet => 'Belum ada pembayaran yang dicatat.';
+  @override String showAll(int n) => 'Tampilkan semua ($n)';
+  @override String get psConfirmed => 'Dikonfirmasi';
+  @override String get psPending => 'Menunggu';
+  @override String get psRejected => 'Ditolak';
+  @override String get psCancelled => 'Dibatalkan';
+  @override String get iPaid => 'Saya membayar';
+  @override String get iReceived => 'Saya menerima';
+  @override String get paidTo => 'Dibayar ke';
+  @override String get receivedFrom => 'Diterima dari';
+  @override String get noOtherMembers => 'Undang seseorang ke grup dulu.';
+  @override String outstandingUpTo(String a) => 'Sisa utang: maksimal $a';
+  @override String get partialAllowed => 'Boleh bayar sebagian — sisanya tetap tercatat.';
+  @override String vMaxAmount(String a) => 'Maksimal $a';
+  @override String get paymentMethod => 'Metode pembayaran';
+  @override String get pmCash => 'Tunai';
+  @override String get pmBank => 'Transfer bank';
+  @override String get pmEwallet => 'E-wallet';
+  @override String get pmCard => 'Kartu';
+  @override String get pmOther => 'Lainnya';
+  @override String get paymentNoteHint => 'Catatan (opsional)';
+  @override String get paymentProof => 'Bukti pembayaran (opsional)';
+  @override String needsConfirmationBy(String n) => '$n perlu mengonfirmasi sebelum utangmu berkurang.';
+  @override String get receiverConfirmsNow => 'Kamu penerimanya, jadi pembayaran ini langsung dikonfirmasi.';
+  @override String paymentSentForConfirmation(String n) => 'Pembayaran dicatat — menunggu konfirmasi $n';
+  @override String get paymentRecorded => 'Pembayaran dicatat dan dikonfirmasi';
+  @override String paymentsToConfirm(int n) => '$n pembayaran perlu dikonfirmasi';
+  @override String owesPayer(String n) => 'Bagian yang ditanggung ke $n';
+  @override String get sharesSettleHelp => 'Bagian dilunasi lewat pembayaran di tab Pelunasan.';
+  @override String get errPaymentExceeds => 'Jumlahnya melebihi sisa utang.';
+  @override String get errNothingToSettle => 'Tidak ada yang perlu dilunasi di antara anggota ini.';
+  @override String get errPaymentNotPending => 'Pembayaran ini sudah diproses.';
+  @override String get errRejectReason => 'Isi alasan penolakan.';
 }

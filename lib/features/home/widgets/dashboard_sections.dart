@@ -502,6 +502,7 @@ class _SharedGroupsSummaryState extends State<SharedGroupsSummary> {
       net[g.currency] = (net[g.currency] ?? 0) + g.myNet;
     }
     final open = net.entries.where((e) => e.value != 0).toList();
+    final toConfirm = groups.fold<int>(0, (a, g) => a + g.pendingForMe);
 
     return AppCard(
       onTap: () => context.go(AppRoutes.groups),
@@ -544,6 +545,14 @@ class _SharedGroupsSummaryState extends State<SharedGroupsSummary> {
                     ),
                   ),
                 ),
+            if (toConfirm > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: AppSpacing.xs),
+                child: Text(
+                  s.paymentsToConfirm(toConfirm),
+                  style: context.text.bodySmall?.copyWith(color: context.palette.warning),
+                ),
+              ),
           ],
         ],
       ),

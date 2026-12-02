@@ -71,18 +71,6 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
     }
   }
 
-  Future<void> _toggle(SplitShare sp) async {
-    setState(() => _busy = sp.id);
-    try {
-      await GroupRepository.setSettled(sp.id, !sp.settled);
-      GroupEvents.instance.changed();
-    } catch (e) {
-      if (mounted) AppToast.error(context, '$e');
-    } finally {
-      if (mounted) setState(() => _busy = null);
-    }
-  }
-
   Future<void> _edit() async {
     final e = _e!;
     try {
@@ -144,7 +132,6 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
         children: [AsyncStateView(loading: _loading, error: _error ?? s.couldNotLoad, onRetry: _load)],
       );
     }
-    final open = e.splits.where((x) => !x.settled && x.userId != e.paidBy).toList();
     final category = e.categorySlug == null && e.categoryName == null
         ? s.uncategorized
         : FinanceVisuals.categoryName(s, slug: e.categorySlug, name: e.categoryName);
@@ -172,11 +159,6 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
               Text(e.description, style: context.text.titleMedium, textAlign: TextAlign.center),
               AppSpacing.gapXs,
               Text(Money.format(e.amount, e.currency), style: AppTypography.amount(size: 32, color: p.expense)),
-              AppSpacing.gapXs,
-              Text(
-                open.isEmpty ? s.fullySettled : s.openShares(open.length),
-                style: context.text.bodySmall?.copyWith(color: open.isEmpty ? p.income : p.warning),
-              ),
             ],
           ),
         ),
@@ -198,7 +180,7 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
           ),
         ),
         AppSpacing.gapSm,
-        Text(s.markPaidHelp, style: context.text.bodySmall),
+        Text(s.sharesSettleHelp, style: context.text.bodySmall),
         if (e.notes != null) ...[
           AppSpacing.gapXl,
           SectionHeader(title: s.notes),
@@ -250,37 +232,18 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
     final s = context.s;
     final p = context.palette;
     final isPayer = sp.userId == e.paidBy;
-    final canToggle = !isPayer && (e.me == sp.userId || e.me == e.paidBy);
     final who = sp.userId == e.me ? '${sp.name} (${s.you})' : sp.name;
     final input = switch (e.method) {
       SplitMethod.percentage when sp.input != null => ' · ${sp.input!.toStringAsFixed(sp.input! % 1 == 0 ? 0 : 2)}%',
       SplitMethod.shares when sp.input != null => ' · ${sp.input!.toStringAsFixed(sp.input! % 1 == 0 ? 0 : 2)}×',
       _ => '',
     };
-    final status = isPayer ? s.paidTheBill : (sp.settled ? s.paid : s.owes);
-    final statusColor = isPayer || sp.settled ? p.income : p.expense;
+    final status = isPayer ? s.paidTheBill : s.owesPayer(e.paidByName);
     return ListTile(
       title: Text(who, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text('$status$input', style: TextStyle(color: statusColor)),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(Money.format(sp.share, e.currency), style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-          if (canToggle) ...[
-            AppSpacing.gapSm,
-            _busy == sp.id
-                ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                : IconButton(
-                    tooltip: sp.settled ? s.markUnpaid : s.markAsPaid,
-                    onPressed: () => _toggle(sp),
-                    icon: Icon(
-                      sp.settled ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded,
-                      color: sp.settled ? p.income : p.textTertiary,
-                    ),
-                  ),
-          ],
-        ],
-      ),
+      subtitle: Text('$status$input', style: TextStyle(color: isPayer ? p.income : p.textSecondary)),
+      trailing: Text(Money.format(sp.share, e.currency),
+          style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
     );
   }
 }

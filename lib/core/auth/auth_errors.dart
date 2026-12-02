@@ -50,6 +50,10 @@ abstract final class AuthErrors {
       }
       if (m.contains('Account is archived')) return t.errAccountArchived;
       if (m.contains('Settle your balances')) return t.errSettleBeforeLeaving;
+      if (m.contains('Payment exceeds')) return t.errPaymentExceeds;
+      if (m.contains('Nothing to settle')) return t.errNothingToSettle;
+      if (m.contains('no longer pending')) return t.errPaymentNotPending;
+      if (m.contains('Give a reason')) return t.errRejectReason;
       if (m.contains('unsettled balances')) return t.errMemberHasBalance;
       if (m.contains('invalid or has expired')) return t.errInviteInvalid;
       if (m.contains('different email')) return t.errInviteOtherEmail;

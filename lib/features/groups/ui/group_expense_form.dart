@@ -102,7 +102,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
     _method = e?.method ?? SplitMethod.equal;
 
     final inputs = {for (final sp in e?.splits ?? const <SplitShare>[]) sp.userId: sp};
-    for (final m in _g.members) {
+    for (final m in _g.activeMembers) {
       final sp = inputs[m.userId];
       _exact[m.userId] = TextEditingController(
           text: e?.method == SplitMethod.exact && sp != null ? Money.toInput(sp.share, _cur) : '')
@@ -148,7 +148,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
   Map<String, double> _values() {
     switch (_method) {
       case SplitMethod.equal:
-        return {for (final m in _g.members) m.userId: 1};
+        return {for (final m in _g.activeMembers) m.userId: 1};
       case SplitMethod.selected:
         return {for (final id in _selected) id: 1};
       case SplitMethod.exact:
@@ -333,7 +333,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                 initialValue: _paidBy,
                 searchable: false,
                 options: [
-                  for (final m in _g.members) SelectOption(value: m.userId, label: name(m), icon: Icons.person_outline),
+                  for (final m in _g.activeMembers) SelectOption(value: m.userId, label: name(m), icon: Icons.person_outline),
                 ],
                 onChanged: (v) => setState(() => _paidBy = v),
               ),
@@ -388,7 +388,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                 padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
                 child: Column(
                   children: [
-                    for (final m in _g.members) _participantRow(m, name(m), preview[m.userId]),
+                    for (final m in _g.activeMembers) _participantRow(m, name(m), preview[m.userId]),
                   ],
                 ),
               ),

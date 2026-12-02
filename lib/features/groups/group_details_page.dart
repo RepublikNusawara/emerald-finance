@@ -16,8 +16,9 @@ import 'ui/group_expense_detail_page.dart';
 import 'ui/group_expense_form.dart';
 import 'ui/group_visuals.dart';
 import 'ui/invite_sheet.dart';
+import 'ui/settlement_view.dart';
 
-enum _GroupTab { expenses, balances, members }
+enum _GroupTab { expenses, settle, members }
 
 /// Group dashboard: totals, members, balances, recent expenses and debts.
 class GroupDetailsPage extends StatefulWidget {
@@ -89,24 +90,6 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
     final g = _g;
     if (g == null) return;
     await GroupExpenseForm.open(context, group: g);
-  }
-
-  Future<void> _settle(GroupDebt d) async {
-    final g = _g!;
-    final s = context.s;
-    final other = d.from == g.me ? d.to : d.from;
-    final otherName = g.nameOf(other, fallback: s.member);
-    final iOwe = d.from == g.me;
-    final ok = await confirmDialog(
-      context,
-      title: s.settleUpQ,
-      message: iOwe
-          ? s.settleIOweMsg(otherName, Money.format(d.amount, g.currency))
-          : s.settleTheyOweMsg(otherName, Money.format(d.amount, g.currency)),
-      confirmLabel: s.markAsPaid,
-    );
-    if (!ok || !mounted) return;
-    await _run('settle-$other', () => GroupRepository.settleUp(g.id, other), success: s.settledWith(otherName));
   }
 
   Future<void> _menu(String action) async {
@@ -192,7 +175,7 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
           showSelectedIcon: false,
           segments: [
             ButtonSegment(value: _GroupTab.expenses, label: Text(s.tabExpenses)),
-            ButtonSegment(value: _GroupTab.balances, label: Text(s.tabBalances)),
+            ButtonSegment(value: _GroupTab.settle, label: Text(s.tabSettle)),
             ButtonSegment(value: _GroupTab.members, label: Text(s.tabMembers)),
           ],
           selected: {_tab},
@@ -201,7 +184,7 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
         AppSpacing.gapLg,
         ...switch (_tab) {
           _GroupTab.expenses => _expenses(g),
-          _GroupTab.balances => _balances(g),
+          _GroupTab.settle => [SettlementView(group: g)],
           _GroupTab.members => _members(g),
         },
       ],
@@ -244,62 +227,6 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
     ];
   }
 
-  List<Widget> _balances(GroupOverview g) {
-    final s = context.s;
-    final p = context.palette;
-    String name(String id) => id == g.me ? s.you : g.nameOf(id, fallback: s.formerMember);
-    return [
-      SectionHeader(title: s.outstandingDebts),
-      if (g.debts.isEmpty)
-        AppCard(
-          child: PlaceholderState(
-            icon: Icons.verified_outlined,
-            title: s.allSettled,
-            message: s.allSettledMsg,
-            compact: true,
-          ),
-        )
-      else
-        AppCard(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final d in g.debts)
-                ListTile(
-                  leading: Icon(Icons.arrow_forward_rounded,
-                      color: d.from == g.me ? p.expense : (d.to == g.me ? p.income : p.textSecondary)),
-                  title: Text(s.owesTo(name(d.from), name(d.to))),
-                  subtitle: Text(Money.format(d.amount, g.currency),
-                      style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                  trailing: (d.from == g.me || d.to == g.me)
-                      ? (_busy == 'settle-${d.from == g.me ? d.to : d.from}'
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                          : FilledButton.tonal(onPressed: () => _settle(d), child: Text(s.settleUp)))
-                      : null,
-                ),
-            ],
-          ),
-        ),
-      AppSpacing.gapXl,
-      SectionHeader(title: s.memberBalances),
-      AppCard(
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            for (final m in g.members)
-              ListTile(
-                leading: MemberAvatar(member: m),
-                title: Text(m.userId == g.me ? '${m.name} (${s.you})' : m.name),
-                trailing: NetAmount(net: m.net, currency: g.currency),
-              ),
-          ],
-        ),
-      ),
-      AppSpacing.gapSm,
-      Text(s.balancesExplain, style: context.text.bodySmall),
-    ];
-  }
-
   List<Widget> _members(GroupOverview g) {
     final s = context.s;
     final p = context.palette;
@@ -308,7 +235,7 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
         padding: EdgeInsets.zero,
         child: Column(
           children: [
-            for (final m in g.members)
+            for (final m in g.activeMembers)
               ListTile(
                 leading: MemberAvatar(member: m),
                 title: Text(m.userId == g.me ? '${m.name} (${s.you})' : m.name),
@@ -472,21 +399,13 @@ class GroupExpenseTile extends StatelessWidget {
     final Color statusColor;
     if (paidByMe) {
       final lent = item.amount - (share ?? 0);
-      if (item.openCount > 0 && lent > 0) {
-        status = s.youLent(Money.format(lent, item.currency));
-        statusColor = p.income;
-      } else {
-        status = s.youPaid;
-        statusColor = p.textSecondary;
-      }
+      status = lent > 0 ? s.youLent(Money.format(lent, item.currency)) : s.youPaid;
+      statusColor = lent > 0 ? p.income : p.textSecondary;
     } else if (share == null) {
       status = s.notInvolved;
       statusColor = p.textTertiary;
-    } else if (item.mySettled == true) {
-      status = s.yourShare(Money.format(share, item.currency));
-      statusColor = p.textSecondary;
     } else {
-      status = s.youOweAmount(Money.format(share, item.currency));
+      status = s.yourShare(Money.format(share, item.currency));
       statusColor = p.expense;
     }
     return ListTile(

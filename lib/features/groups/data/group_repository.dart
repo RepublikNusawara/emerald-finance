@@ -181,11 +181,52 @@ abstract final class GroupRepository {
         if (path != null) await removeFile(path);
       });
 
-  static Future<void> setSettled(String splitId, bool settled) =>
-      _guard(() => _rpc('set_split_settled', {'p_split': splitId, 'p_settled': settled}));
+  // ---------------------------------------------------------------- Payments
+  /// Records a payment. The server checks it against the outstanding balance;
+  /// it only reduces balances once the receiver confirms (a payment recorded
+  /// by the receiver is confirmed immediately). [clientRef] makes retries safe.
+  static Future<String> recordPayment({
+    required String groupId,
+    required String from,
+    required String to,
+    required double amount,
+    required String currency,
+    required PaymentMethod method,
+    String? note,
+    String? proofPath,
+    required String clientRef,
+  }) =>
+      _guard(() async => await _rpc('record_payment', {
+            'p_group': groupId,
+            'p_from': from,
+            'p_to': to,
+            'p_amount': Money.toDb(amount, currency),
+            'p_method': method.db,
+            'p_note': note?.trim() ?? '',
+            'p_proof_path': proofPath,
+            'p_client_ref': clientRef,
+          }) as String);
 
-  static Future<int> settleUp(String groupId, String otherUserId) => _guard(
-      () async => (await _rpc('settle_up', {'p_group': groupId, 'p_other': otherUserId}) as num).toInt());
+  static Future<void> confirmPayment(String id) =>
+      _guard(() => _rpc('confirm_payment', {'p_id': id}));
+
+  static Future<void> rejectPayment(String id, String reason) =>
+      _guard(() => _rpc('reject_payment', {'p_id': id, 'p_reason': reason.trim()}));
+
+  static Future<void> cancelPayment(String id) => _guard(() async {
+        final path = await _rpc('cancel_payment', {'p_id': id}) as String?;
+        if (path != null) await removeFile(path);
+      });
+
+  static String newClientRef() {
+    final r = math.Random.secure();
+    final b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final h = b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-'
+        '${h.substring(16, 20)}-${h.substring(20)}';
+  }
 
   // ---------------------------------------------------------------- Files
   static Future<String> uploadFile(
@@ -239,6 +280,7 @@ class GroupEvents extends ChangeNotifier {
     'group_expenses',
     'group_expense_splits',
     'group_invitations',
+    'group_payments',
   ];
 
   int _revision = 0;

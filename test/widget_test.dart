@@ -2,6 +2,7 @@ import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
+import 'package:emerald_finance/features/groups/data/group_models.dart';
 import 'package:emerald_finance/features/groups/data/group_repository.dart';
 import 'package:emerald_finance/features/groups/ui/group_expense_form.dart';
 import 'package:emerald_finance/core/i18n/strings.dart';
@@ -112,5 +113,39 @@ void main() {
     expect(GroupRepository.tokenFrom(t), t);
     expect(GroupRepository.tokenFrom('hello'), isNull);
     expect(AppRoutes.joinGroup(t), '/join/$t');
+  });
+
+  test('settlement overview parses server balances, plan and payments', () {
+    final o = GroupOverview.fromJson({
+      'group': {'id': 'g', 'name': 'Trip', 'type': 'travel', 'currency': 'USD', 'my_role': 'member'},
+      'me': 'you',
+      'member_count': 4,
+      'total_expenses': '1200.00',
+      'expense_count': 4,
+      'members': [
+        {'user_id': 'alex', 'name': 'Alex', 'role': 'owner', 'paid': 400, 'share': 300, 'net': 100},
+        {'user_id': 'you', 'name': 'You', 'role': 'member', 'paid': 200, 'share': 300, 'net': -100,
+         'pending_out': 40},
+      ],
+      'suggestions': [
+        {'from': 'you', 'to': 'alex', 'amount': 60},
+      ],
+      'my_owe': 60,
+      'my_owed': 0,
+      'payments': [
+        {'id': 'p1', 'from_user': 'you', 'to_user': 'alex', 'amount': '40.00', 'currency': 'USD',
+         'method': 'bank_transfer', 'status': 'pending', 'recorded_by': 'you',
+         'created_at': '2026-12-02T01:00:00Z'},
+      ],
+      'recent': [],
+      'invitations': [],
+    });
+    expect(o.myNet, -100);
+    expect(o.suggestions.single.amount, 60);
+    expect(o.myOwe, 60);
+    expect(o.payments.single.method, PaymentMethod.bankTransfer);
+    expect(o.myPendingSent.length, 1);
+    expect(o.awaitingMyConfirmation, isEmpty);
+    expect(PaymentMethod.eWallet.db, 'e_wallet');
   });
 }

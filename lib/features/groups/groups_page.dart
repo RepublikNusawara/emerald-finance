@@ -270,6 +270,16 @@ class _GroupsPageState extends State<GroupsPage> {
                     ),
                   ),
                   AppSpacing.gapSm,
+                  if (g.pendingForMe > 0) ...[
+                    Tooltip(
+                      message: context.s.paymentsToConfirm(g.pendingForMe),
+                      child: Badge(
+                        label: Text('${g.pendingForMe}'),
+                        child: Icon(Icons.notifications_active_outlined, color: p.warning),
+                      ),
+                    ),
+                    AppSpacing.gapSm,
+                  ],
                   NetAmount(net: g.myNet, currency: g.currency),
                 ],
               ),
