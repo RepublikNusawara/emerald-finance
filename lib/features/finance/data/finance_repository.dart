@@ -319,9 +319,13 @@ abstract final class FinanceRepository {
     String? description,
     String? merchant,
     String? notes,
+    bool? isSubscription,
+    String? subscriptionKind,
   }) =>
       _guard(() async {
         final data = <String, dynamic>{
+          if (isSubscription != null) 'is_subscription': isSubscription,
+          if (isSubscription != null) 'subscription_kind': isSubscription ? subscriptionKind : null,
           'type': type.name,
           'account_id': accountId,
           'amount': Money.toDb(amount, currency),

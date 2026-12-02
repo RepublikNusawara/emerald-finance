@@ -7,6 +7,7 @@ import 'core/i18n/locale_controller.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/finance/data/finance_events.dart';
+import 'features/currencies/data/fx_repository.dart';
 import 'features/groups/data/group_repository.dart';
 import 'features/finance/data/finance_store.dart';
 
@@ -20,6 +21,12 @@ Future<void> main() async {
   // Start realtime sync + cached accounts/categories.
   FinanceEvents.instance;
   GroupEvents.instance;
+  // Keep market exchange rates fresh (server fetches only what is missing).
+  void syncFx() {
+    if (AuthController.instance.isSignedIn) FxRepository.sync();
+  }
+  AuthController.instance.addListener(syncFx);
+  syncFx();
   FinanceStore.instance.load();
   runApp(const NayaraApp());
 }

@@ -19,6 +19,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
 import '../../finance/ui/attachment_picker.dart';
+import '../receipt_scan_page.dart';
 import '../../finance/ui/finance_visuals.dart';
 
 /// Add or edit an income, expense or transfer — saved to Supabase.
@@ -73,6 +74,11 @@ class _TransactionFormState extends State<TransactionForm> {
   String? _categoryId;
   PickedAttachment? _newAttachment;
   bool _removeAttachment = false;
+
+  /// Receipt already uploaded by the scanner (used unless replaced).
+  String? _scannedPath;
+  String? _scanNote;
+  bool _saved = false;
   bool _repeat = false;
   Frequency _frequency = Frequency.monthly;
   DateTime? _endDate;
@@ -168,6 +174,7 @@ class _TransactionFormState extends State<TransactionForm> {
 
   @override
   void dispose() {
+    if (_scannedPath != null && !_saved) FinanceRepository.removeAttachment(_scannedPath!);
     _store.removeListener(_onStore);
     _amount.dispose();
     _received.dispose();
@@ -179,6 +186,54 @@ class _TransactionFormState extends State<TransactionForm> {
   }
 
   Account? get _account => _store.account(_accountId);
+
+  /// Fill the form from a confirmed receipt scan. Still not saved: the user
+  /// reviews the form and presses Save.
+  Future<void> _scanReceipt() async {
+    final s = context.s;
+    final out = await ReceiptScanPage.open(context);
+    if (out == null || !mounted) return;
+    final scan = out.scan;
+    if (_scannedPath != null && _scannedPath != out.attachmentPath) {
+      await FinanceRepository.removeAttachment(_scannedPath!);
+    }
+    setState(() {
+      _scannedPath = out.attachmentPath;
+      _newAttachment = null;
+      _removeAttachment = false;
+      _scanNote = s.scanFilledNote;
+      if (scan == null) return;
+      if (scan.merchant != null && scan.merchant!.isNotEmpty) _merchant.text = scan.merchant!;
+      if (scan.date != null) _date = scan.date!;
+      if (scan.categorySlug != null) {
+        for (final c in _store.categoriesFor(TxnType.expense)) {
+          if (c.slug == scan.categorySlug) _categoryId = c.id;
+        }
+      }
+      final extra = [
+        if (scan.tax != null) '${s.tax}: ${scan.tax}',
+        if (scan.items.isNotEmpty) scan.itemsAsNotes(),
+      ].join('\n');
+      if (extra.isNotEmpty && _notes.text.trim().isEmpty) {
+        _notes.text = extra.length > 500 ? extra.substring(0, 500) : extra;
+      }
+      if (scan.total != null) {
+        final cur = scan.currency;
+        if (cur != null && cur != _currency) {
+          // Prefer an account in the receipt's currency; never convert silently.
+          final match = _store.activeAccounts.where((a) => a.currency == cur).toList();
+          if (match.isNotEmpty) {
+            _accountId = match.first.id;
+            _amount.text = Money.toInput(scan.total!, cur);
+          } else {
+            _scanNote = s.scanCurrencyMismatch(cur, _currency);
+          }
+        } else {
+          _amount.text = Money.toInput(scan.total!, _currency);
+        }
+      }
+    });
+  }
   Account? get _toAccount => _store.account(_toAccountId);
   String get _currency =>
       _account?.currency ?? widget.existing?.currency ?? 'USD';
@@ -261,7 +316,7 @@ class _TransactionFormState extends State<TransactionForm> {
             extension: _newAttachment!.extension,
           );
         }
-        final path = uploaded ?? (_removeAttachment ? null : oldPath);
+        final path = uploaded ?? (_removeAttachment ? null : (_scannedPath ?? oldPath));
         await FinanceRepository.saveTransaction(
           id: widget.existing?.id,
           type: _kind,
@@ -283,6 +338,10 @@ class _TransactionFormState extends State<TransactionForm> {
           clientRef: _clientRef,
         );
         uploaded = null; // saved — keep the file
+        _saved = true;
+        if (_scannedPath != null && _scannedPath != path) {
+          await FinanceRepository.removeAttachment(_scannedPath!);
+        }
         if (oldPath != null && oldPath != path) {
           await FinanceRepository.removeAttachment(oldPath);
         }
@@ -413,6 +472,18 @@ class _TransactionFormState extends State<TransactionForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_kind == TxnType.expense && !_isEdit) ...[
+                OutlinedButton.icon(
+                  onPressed: _saving ? null : _scanReceipt,
+                  icon: const Icon(Icons.document_scanner_outlined),
+                  label: Text(s.scanReceipt),
+                ),
+                if (_scanNote != null) ...[
+                  AppSpacing.gapSm,
+                  InlineMessage.info(_scanNote!),
+                ],
+                AppSpacing.gapMd,
+              ],
               // Amount
               AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
@@ -675,7 +746,8 @@ class _TransactionFormState extends State<TransactionForm> {
                   label: _kind == TxnType.expense
                       ? s.receiptAttachment
                       : s.attachment,
-                  existingPath: widget.existing?.attachmentPath,
+                  key: ValueKey('att-$_scannedPath'),
+                  existingPath: _scannedPath ?? widget.existing?.attachmentPath,
                   onChanged: (picked, removed) {
                     _newAttachment = picked;
                     _removeAttachment = removed;

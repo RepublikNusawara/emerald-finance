@@ -7,6 +7,7 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/date_labels.dart';
 import '../../shared/widgets/widgets.dart';
+import '../currencies/ui/converted_amount.dart';
 import '../finance/data/finance_events.dart';
 import '../finance/data/finance_repository.dart';
 import '../finance/data/models.dart';
@@ -164,6 +165,8 @@ class _TransactionDetailPageState extends State<TransactionDetailPage> {
                         size: 34,
                         color: isTransfer ? p.textPrimary : color)),
               ),
+              AppSpacing.gapXs,
+              ConvertedAmount(amount: t.amount, currency: t.currency, date: t.date),
               if (isTransfer &&
                   t.transferAmount != null &&
                   t.toAccount != null &&

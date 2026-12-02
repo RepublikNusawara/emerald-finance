@@ -11,6 +11,10 @@ import '../../features/budgets/budgets_page.dart';
 import '../../features/debts/debts_page.dart';
 import '../../features/groups/group_details_page.dart';
 import '../../features/groups/groups_page.dart';
+import '../../features/assistant/assistant_page.dart';
+import '../../features/calendar/calendar_page.dart';
+import '../../features/currencies/currencies_page.dart';
+import '../../features/subscriptions/subscriptions_page.dart';
 import '../../features/groups/join_group_page.dart';
 import '../../features/home/home_page.dart';
 import '../../features/notifications/notifications_page.dart';
@@ -131,6 +135,10 @@ final GoRouter appRouter = GoRouter(
     _page(AppRoutes.editProfile, (_) => const EditProfilePage()),
     _page(AppRoutes.settings, (_) => const SettingsPage()),
     _page(AppRoutes.recurring, (_) => const RecurringPage()),
+    _page(AppRoutes.subscriptions, (_) => const SubscriptionsPage()),
+    _page(AppRoutes.calendar, (_) => const CalendarPage()),
+    _page(AppRoutes.assistant, (_) => const AssistantPage()),
+    _page(AppRoutes.currencies, (_) => const CurrenciesPage()),
     _page(AppRoutes.changePassword, (_) => const ChangePasswordPage()),
     _page(AppRoutes.join, (s) => JoinGroupPage(token: s.pathParameters['token'] ?? '')),
   ],

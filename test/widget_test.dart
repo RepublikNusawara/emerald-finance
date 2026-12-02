@@ -3,6 +3,7 @@ import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
 import 'package:emerald_finance/core/i18n/strings.dart';
+import 'package:emerald_finance/features/assistant/data/ai_repository.dart';
 import 'package:emerald_finance/features/budgets/data/budget_models.dart';
 import 'package:emerald_finance/features/finance/data/models.dart';
 import 'package:emerald_finance/features/reports/data/report_models.dart';
@@ -262,5 +263,28 @@ void main() {
       expect(csv, contains(',-1250000,IDR,'));
       expect(ReportExport(report: r, transactions: txns, s: const S(), title: 'M').xlsx(), isNotEmpty);
     });
+  });
+
+  test('receipt scan parsing is defensive', () {
+    final r = ReceiptScan.fromJson({
+      'merchant': ' Kopi Kenangan ',
+      'date': '2026-12-02',
+      'total': '45000',
+      'currency': 'idr',
+      'tax': 4500,
+      'items': [
+        {'name': 'Latte', 'quantity': 2, 'price': 20250},
+        {'quantity': 1},
+      ],
+      'category': 'food',
+      'confidence': 'high',
+    });
+    expect(r.merchant, 'Kopi Kenangan');
+    expect(r.date, DateTime(2026, 12, 2));
+    expect(r.total, 45000);
+    expect(r.currency, 'IDR');
+    expect(r.items.length, 1);
+    expect(r.itemsAsNotes(), contains('2× Latte'));
+    expect(ReceiptScan.fromJson({'currency': 'rupiah', 'date': 'yesterday'}).currency, isNull);
   });
 }

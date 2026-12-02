@@ -21,6 +21,10 @@ class _QuickItem {
         AppRoutes.accounts => (s.accounts, s.accountsSub),
         AppRoutes.budgets => (s.budgets, s.budgetsSub),
         AppRoutes.debts => (s.debts, s.debtsSub),
+        AppRoutes.subscriptions => (s.subscriptions, s.subscriptionsSub),
+        AppRoutes.calendar => (s.calendarShort, s.calendarSub),
+        AppRoutes.assistant => (s.aiAssistant, s.assistantSub),
+        AppRoutes.currencies => (s.currencies, s.currenciesSub),
         _ => (s.savings, s.savingsSub),
       };
 }
@@ -37,6 +41,10 @@ class QuickAccessGrid extends StatelessWidget {
     _QuickItem(Icons.handshake_outlined, AppColors.amber500, AppRoutes.debts),
     _QuickItem(
         Icons.savings_outlined, AppColors.violet500, AppRoutes.savingsGoals),
+    _QuickItem(Icons.autorenew_rounded, AppColors.blue500, AppRoutes.subscriptions),
+    _QuickItem(Icons.calendar_month_outlined, AppColors.emerald500, AppRoutes.calendar),
+    _QuickItem(Icons.auto_awesome_outlined, AppColors.violet500, AppRoutes.assistant),
+    _QuickItem(Icons.currency_exchange_rounded, AppColors.amber500, AppRoutes.currencies),
   ];
 
   @override
