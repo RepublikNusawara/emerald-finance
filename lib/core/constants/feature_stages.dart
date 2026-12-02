@@ -10,7 +10,7 @@ abstract final class FeatureStage {
   static const String savingsGoals = '';
   static const String debts = '08';
   static const String groups = '06';
-  static const String reports = '';
+  static const String reports = '10';
   static const String notifications = '';
   static const String preferences = '';
 }

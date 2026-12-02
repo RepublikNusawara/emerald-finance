@@ -100,6 +100,34 @@ abstract final class FinanceRepository {
       });
 
   // ---------------------------------------------------------------- Transactions
+  /// Every personal transaction in one currency and date range (oldest first),
+  /// for report exports. Fetched in pages so large ranges are complete.
+  static Future<List<Txn>> transactionsForReport({
+    required String currency,
+    required DateTime from,
+    required DateTime to,
+    int max = 20000,
+  }) =>
+      _guard(() async {
+        const page = 1000;
+        final out = <Txn>[];
+        for (var offset = 0; offset < max; offset += page) {
+          final rows = await _db
+              .from('transactions')
+              .select(_txnSelect)
+              .isFilter('group_id', null)
+              .eq('currency', currency)
+              .gte('occurred_on', _d(from))
+              .lte('occurred_on', _d(to))
+              .order('occurred_on', ascending: true)
+              .order('created_at', ascending: true)
+              .range(offset, offset + page - 1);
+          out.addAll([for (final r in rows) Txn.fromJson(r)]);
+          if (rows.length < page) break;
+        }
+        return out;
+      });
+
   static Future<List<Txn>> transactions({
     TxnQuery query = const TxnQuery(),
     int limit = 50,

@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.9.0';
+  String get appVersion => 'v0.10.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -864,6 +864,60 @@ class S {
   String get vsPrevious => 'vs previous';
   String get countedExpenses => 'Expenses counted this period';
   String get noCountedExpenses => 'No expenses in this period yet.';
+
+  // ---------------------------------------------------------------- Reports (Stage 10)
+  String get rkDaily => 'Daily';
+  String get rkWeekly => 'Weekly';
+  String get rkMonthly => 'Monthly';
+  String get rkAnnual => 'Annual';
+  String get rkCustom => 'Custom';
+  String get previous => 'Previous';
+  String get next => 'Next';
+  List<String> get monthsLong => const ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  String get totalIncome => 'Total income';
+  String get totalExpenses => 'Total expenses';
+  String get savingsRate => 'Savings rate';
+  String get vsPreviousPeriod => '▲▼ vs previous period of the same length';
+  String transactionsCountN(int n) => n == 1 ? '1 transaction' : '$n transactions';
+  String transfersExcludedN(int n) => n == 1 ? '1 transfer excluded' : '$n transfers excluded';
+  String get cashFlowSub => 'Income minus expenses per period';
+  String get savingsProgress => 'Savings progress';
+  String get savingsProgressSub => 'Running total of net cash flow';
+  String get cumulative => 'Cumulative';
+  String get expenseDistribution => 'Expense distribution';
+  String get incomeDistribution => 'Income distribution';
+  String get nothingInPeriod => 'Nothing recorded in this period.';
+  String get monthlySpendingTrend => 'Monthly spending trend';
+  String get last12Months => 'Last 12 months';
+  String get categorySpendingTrends => 'Category spending trends';
+  String get last6MonthsTop3 => 'Top 3 categories · last 6 months';
+  String get budgetComparison => 'Budget comparison';
+  String budgetsRunningOn(String d) => 'Budgets running on $d';
+  String get comparisons => 'Comparisons';
+  String get monthVsPrevious => 'This month vs previous month';
+  String get yearVsPrevious => 'This year vs previous year';
+  String get accountBalances => 'Account balances';
+  String get netWorthNote => 'Accounts + money owed to you − money you owe';
+  String get export => 'Export';
+  String exportHelp(String period, String c) => 'Report for $period in $c: summary, categories, cash flow and every transaction.';
+  String get exportPdf => 'PDF report';
+  String get exportExcel => 'Excel';
+  String get exportCsv => 'CSV transactions';
+  String get exportReady => 'Export ready';
+  String get reportRulesNote => 'Totals come straight from your records: personal income and expenses only. Transfers between your accounts and group expenses are not counted.';
+  String get reportLabel => 'Report';
+  String get period => 'Period';
+  String get generatedOn => 'Generated';
+  String get summary => 'Summary';
+  String get metric => 'Item';
+  String get transactionsCount => 'Transactions';
+  String get transfersExcluded => 'Transfers (excluded)';
+  String get balance => 'Balance';
+  String get shareLabel => 'Share %';
+  String get periodStart => 'From';
+  String get periodEnd => 'To';
+  String get transactions => 'Transactions';
+  String get type => 'Type';
 }
 
 class SId extends S {
@@ -1083,7 +1137,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.9.0';
+  @override String get appVersion => 'v0.10.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -1726,4 +1780,58 @@ class SId extends S {
   @override String get vsPrevious => 'vs sebelumnya';
   @override String get countedExpenses => 'Pengeluaran yang dihitung periode ini';
   @override String get noCountedExpenses => 'Belum ada pengeluaran di periode ini.';
+
+  // Laporan (Tahap 10)
+  @override String get rkDaily => 'Harian';
+  @override String get rkWeekly => 'Mingguan';
+  @override String get rkMonthly => 'Bulanan';
+  @override String get rkAnnual => 'Tahunan';
+  @override String get rkCustom => 'Kustom';
+  @override String get previous => 'Sebelumnya';
+  @override String get next => 'Berikutnya';
+  @override List<String> get monthsLong => const ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+  @override String get totalIncome => 'Total pemasukan';
+  @override String get totalExpenses => 'Total pengeluaran';
+  @override String get savingsRate => 'Rasio tabungan';
+  @override String get vsPreviousPeriod => '▲▼ dibanding periode sebelumnya dengan panjang sama';
+  @override String transactionsCountN(int n) => '$n transaksi';
+  @override String transfersExcludedN(int n) => '$n transfer tidak dihitung';
+  @override String get cashFlowSub => 'Pemasukan dikurangi pengeluaran per periode';
+  @override String get savingsProgress => 'Progres tabungan';
+  @override String get savingsProgressSub => 'Akumulasi arus kas bersih';
+  @override String get cumulative => 'Akumulasi';
+  @override String get expenseDistribution => 'Distribusi pengeluaran';
+  @override String get incomeDistribution => 'Distribusi pemasukan';
+  @override String get nothingInPeriod => 'Belum ada catatan di periode ini.';
+  @override String get monthlySpendingTrend => 'Tren pengeluaran bulanan';
+  @override String get last12Months => '12 bulan terakhir';
+  @override String get categorySpendingTrends => 'Tren pengeluaran per kategori';
+  @override String get last6MonthsTop3 => '3 kategori teratas · 6 bulan terakhir';
+  @override String get budgetComparison => 'Perbandingan anggaran';
+  @override String budgetsRunningOn(String d) => 'Anggaran yang berjalan pada $d';
+  @override String get comparisons => 'Perbandingan';
+  @override String get monthVsPrevious => 'Bulan ini vs bulan lalu';
+  @override String get yearVsPrevious => 'Tahun ini vs tahun lalu';
+  @override String get accountBalances => 'Saldo akun';
+  @override String get netWorthNote => 'Akun + piutang − utang';
+  @override String get export => 'Ekspor';
+  @override String exportHelp(String period, String c) => 'Laporan $period dalam $c: ringkasan, kategori, arus kas dan semua transaksi.';
+  @override String get exportPdf => 'Laporan PDF';
+  @override String get exportExcel => 'Excel';
+  @override String get exportCsv => 'Transaksi CSV';
+  @override String get exportReady => 'Ekspor siap';
+  @override String get reportRulesNote => 'Total diambil langsung dari catatanmu: hanya pemasukan dan pengeluaran pribadi. Transfer antar akun dan pengeluaran grup tidak dihitung.';
+  @override String get reportLabel => 'Laporan';
+  @override String get period => 'Periode';
+  @override String get generatedOn => 'Dibuat';
+  @override String get summary => 'Ringkasan';
+  @override String get metric => 'Item';
+  @override String get transactionsCount => 'Transaksi';
+  @override String get transfersExcluded => 'Transfer (tidak dihitung)';
+  @override String get balance => 'Saldo';
+  @override String get shareLabel => 'Porsi %';
+  @override String get periodStart => 'Dari';
+  @override String get periodEnd => 'Sampai';
+  @override String get transactions => 'Transaksi';
+  @override String get type => 'Jenis';
 }

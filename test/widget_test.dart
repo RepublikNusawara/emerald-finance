@@ -2,7 +2,11 @@ import 'package:emerald_finance/core/config/env.dart';
 import 'package:emerald_finance/core/constants/locale_data.dart';
 import 'package:emerald_finance/core/finance/money.dart';
 import 'package:emerald_finance/features/home/dashboard_filter.dart';
+import 'package:emerald_finance/core/i18n/strings.dart';
 import 'package:emerald_finance/features/budgets/data/budget_models.dart';
+import 'package:emerald_finance/features/finance/data/models.dart';
+import 'package:emerald_finance/features/reports/data/report_models.dart';
+import 'package:emerald_finance/features/reports/report_export.dart';
 import 'package:emerald_finance/features/debts/data/debt_models.dart';
 import 'package:emerald_finance/features/groups/data/group_models.dart';
 import 'package:emerald_finance/features/groups/data/group_repository.dart';
@@ -202,5 +206,61 @@ void main() {
     expect(o.budgets.last.recurrence, BudgetRecurrence.yearly);
     expect(o.alerts.length, 1);
     expect(o.totals.single.remaining, -1);
+  });
+
+  group('reports', () {
+    final json = {
+      'currency': 'IDR',
+      'from': '2026-12-01',
+      'to': '2026-12-31',
+      'bucket': 'day',
+      'generated_at': '2026-12-03T01:00:00Z',
+      'summary': {'income': 10000000, 'expense': '2000000.00', 'net': 8000000, 'savings_rate': 80.0,
+                  'transactions': 3, 'transfers': 1, 'avg_daily_expense': 64516.13},
+      'expense_by_category': [
+        {'category_id': 'c1', 'slug': 'food', 'name': 'Food', 'color_slot': 1, 'total': 1250000, 'n': 1},
+        {'category_id': null, 'total': 750000, 'n': 1},
+      ],
+      'income_by_category': [],
+      'series': [
+        {'start': '2026-12-01', 'end': '2026-12-01', 'income': 10000000, 'expense': 1250000, 'net': 8750000, 'cumulative': 8750000},
+        {'start': '2026-12-02', 'end': '2026-12-02', 'income': 0, 'expense': 750000, 'net': -750000, 'cumulative': 8000000},
+      ],
+      'monthly_trend': [],
+      'category_trends': [],
+      'comparisons': {
+        'previous_period': {'income': 8000000, 'expense': 4000000},
+        'month': {'income': 1, 'expense': 2, 'prev_income': 3, 'prev_expense': 4},
+        'year': {'year': 2026, 'income': 1, 'expense': 2, 'prev_income': 3, 'prev_expense': 4},
+      },
+      'accounts': [{'name': 'Wallet', 'type': 'cash', 'balance': 100000}],
+      'net_worth': {'accounts': 100000, 'owed_to_me': 500000, 'i_owe': 0, 'total': 600000},
+      'budgets': [],
+    };
+
+    test('report parses server totals', () {
+      final r = FinancialReport.fromJson(json);
+      expect(r.expense, 2000000);
+      expect(r.savingsRate, 80);
+      expect(r.series.last.cumulative, 8000000);
+      expect(r.previousPeriod.prevExpense, 4000000);
+      expect(r.netWorth, 600000);
+    });
+
+    test('csv export has metadata, summary and every transaction', () {
+      final r = FinancialReport.fromJson(json);
+      final txns = [
+        Txn(id: '1', type: TxnType.income, amount: 10000000, currency: 'IDR', date: DateTime(2026, 12, 1), account: null),
+        Txn(id: '2', type: TxnType.expense, amount: 1250000, currency: 'IDR', date: DateTime(2026, 12, 1), account: null,
+            description: 'Lunch, "big"'),
+      ];
+      final csv = String.fromCharCodes(
+          ReportExport(report: r, transactions: txns, s: const S(), title: 'Monthly').csv());
+      expect(csv, contains('Currency,IDR'));
+      expect(csv, contains('Total expenses,IDR 2,000,000'));
+      expect(csv, contains('"Lunch, ""big"""'));
+      expect(csv, contains(',-1250000,IDR,'));
+      expect(ReportExport(report: r, transactions: txns, s: const S(), title: 'M').xlsx(), isNotEmpty);
+    });
   });
 }
