@@ -101,3 +101,68 @@ print("Icons installed")
 if pathlib.Path("web").exists():
     shutil.copytree(brand / "web" / "legal", "web/legal", dirs_exist_ok=True)
     print("Legal pages installed")
+
+# ---------------------------------------------------------------------------
+# Splash screen: brand navy background with the NUSFIN icon (Android + web).
+# ---------------------------------------------------------------------------
+SPLASH_BG = "#0B1426"
+res = pathlib.Path("android/app/src/main/res")
+if res.exists():
+    (res / "values").mkdir(exist_ok=True)
+    (res / "values" / "splash_colors.xml").write_text(
+        f'<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        f'    <color name="splash_background">{SPLASH_BG}</color>\n</resources>\n')
+    launch = (
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<layer-list xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <item android:drawable="@color/splash_background" />\n'
+        '    <item><bitmap android:gravity="center" android:src="@mipmap/ic_launcher" /></item>\n'
+        '</layer-list>\n')
+    for folder in ("drawable", "drawable-v21"):
+        target = res / folder / "launch_background.xml"
+        if target.parent.exists():
+            target.write_text(launch)
+    print("Android splash installed")
+
+index = pathlib.Path("web/index.html")
+if index.exists() and "nusfin-splash" not in index.read_text():
+    html = index.read_text()
+    splash = (
+        '<style id="nusfin-splash">html,body{background:%s;margin:0}'
+        '#nusfin-splash{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}'
+        '#nusfin-splash img{width:96px;height:96px;border-radius:22px}</style>' % SPLASH_BG)
+    html = html.replace("</head>", splash + "\n</head>", 1)
+    html = html.replace("<body>", '<body>\n  <div id="nusfin-splash"><img src="icons/Icon-192.png" alt="NUSFIN"></div>', 1)
+    # Flutter paints over the page; remove the splash once the first frame is shown.
+    html = html.replace("</body>",
+        '<script>window.addEventListener("flutter-first-frame",function(){'
+        'var s=document.getElementById("nusfin-splash");if(s)s.remove();});</script>\n</body>', 1)
+    index.write_text(html)
+    print("Web splash installed")
+
+# ---------------------------------------------------------------------------
+# Release signing. When android/key.properties exists (written in CI from the
+# ANDROID_KEYSTORE_* secrets) release builds are signed with the upload key;
+# otherwise they keep Flutter's default debug signing (test builds only).
+# ---------------------------------------------------------------------------
+gradle = pathlib.Path("android/app/build.gradle.kts")
+if pathlib.Path("android/key.properties").exists() and gradle.exists():
+    text = gradle.read_text()
+    if "keystoreProperties" not in text:
+        text = ("import java.util.Properties\nimport java.io.FileInputStream\n\n"
+                "val keystoreProperties = Properties().apply {\n"
+                "    load(FileInputStream(rootProject.file(\"key.properties\")))\n}\n\n" + text)
+        text = text.replace("    buildTypes {",
+            "    signingConfigs {\n"
+            "        create(\"release\") {\n"
+            "            keyAlias = keystoreProperties[\"keyAlias\"] as String\n"
+            "            keyPassword = keystoreProperties[\"keyPassword\"] as String\n"
+            "            storeFile = file(keystoreProperties[\"storeFile\"] as String)\n"
+            "            storePassword = keystoreProperties[\"storePassword\"] as String\n"
+            "        }\n    }\n\n    buildTypes {", 1)
+        text = text.replace('signingConfig = signingConfigs.getByName("debug")',
+                            'signingConfig = signingConfigs.getByName("release")')
+        gradle.write_text(text)
+        print("Release signing configured")
+else:
+    print("No key.properties — release build uses debug signing (not for Play Store)")

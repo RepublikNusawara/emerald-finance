@@ -219,7 +219,7 @@ class S {
   String get backend => 'Backend';
   String get supabaseConnected => 'Supabase connected';
   String get supabaseNotConfigured => 'Supabase not configured (UI-only mode)';
-  String get appVersion => 'v0.11.0';
+  String get appVersion => 'v1.0.0';
 
   // ---------------------------------------------------------------- Auth
   String get welcomeBack => 'Welcome back';
@@ -1042,6 +1042,7 @@ class S {
   String get attachWithoutScan => 'Attach receipt';
   String get scanFilledNote => 'Filled in from the receipt. Check everything, then press Save.';
   String scanCurrencyMismatch(String r, String a) => 'The receipt is in $r but this account uses $a. Choose a $r account or enter the amount in $a.';
+  String get errSettleBeforeDeleting => 'Settle your balances and pending payments in all groups before deleting your account.';
 }
 
 class SId extends S {
@@ -1261,7 +1262,7 @@ class SId extends S {
   @override String get backend => 'Server';
   @override String get supabaseConnected => 'Supabase terhubung';
   @override String get supabaseNotConfigured => 'Supabase belum diatur (mode tampilan saja)';
-  @override String get appVersion => 'v0.11.0';
+  @override String get appVersion => 'v1.0.0';
 
   // Auth
   @override String get welcomeBack => 'Selamat datang kembali';
@@ -2082,4 +2083,5 @@ class SId extends S {
   @override String get attachWithoutScan => 'Lampirkan struk';
   @override String get scanFilledNote => 'Diisi dari struk. Periksa semuanya, lalu tekan Simpan.';
   @override String scanCurrencyMismatch(String r, String a) => 'Struk dalam $r tetapi akun ini memakai $a. Pilih akun $r atau isi jumlah dalam $a.';
+  @override String get errSettleBeforeDeleting => 'Lunasi saldo dan pembayaran tertunda di semua grup sebelum menghapus akun.';
 }

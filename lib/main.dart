@@ -4,6 +4,7 @@ import 'app.dart';
 import 'core/auth/auth_controller.dart';
 import 'core/auth/session_prefs.dart';
 import 'core/i18n/locale_controller.dart';
+import 'core/services/error_reporter.dart';
 import 'core/services/supabase_service.dart';
 import 'core/theme/theme_controller.dart';
 import 'features/finance/data/finance_events.dart';
@@ -18,6 +19,7 @@ Future<void> main() async {
   LocaleController.instance.restore();
   await SupabaseService.initialize();
   await AuthController.instance.init();
+  ErrorReporter.install();
   // Start realtime sync + cached accounts/categories.
   FinanceEvents.instance;
   GroupEvents.instance;

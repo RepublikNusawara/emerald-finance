@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/finance/data/finance_repository.dart';
 import '../../features/profile/data/profile_repository.dart';
 import '../config/env.dart';
 import '../services/supabase_service.dart';
@@ -123,12 +124,23 @@ abstract final class AuthService {
         await _auth.signOut();
       });
 
-  /// Removes avatar files, then the auth user (profile cascades).
+  /// Checks open group balances first (nothing is removed if blocked), then
+  /// removes the user's avatar and private attachments, then the auth user.
+  /// Shared group history stays so other members' balances never change.
   static Future<void> deleteAccount() => _guard(() async {
+        final db = SupabaseService.require;
+        final blockers = await db.rpc('account_deletion_blockers');
+        if (blockers is List && blockers.isNotEmpty) {
+          throw PostgrestException(
+              message: 'Settle your group balances before deleting your account');
+        }
         try {
           await ProfileRepository.removeAvatarFiles();
         } catch (_) {/* no files — continue */}
-        await SupabaseService.require.rpc('delete_own_account');
+        try {
+          await FinanceRepository.removeAllMyAttachments();
+        } catch (_) {/* no files — continue */}
+        await db.rpc('delete_own_account');
         AuthController.instance.markManualSignOut();
         await _auth.signOut(scope: SignOutScope.local);
       });

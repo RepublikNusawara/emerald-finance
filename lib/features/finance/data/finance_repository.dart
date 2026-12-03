@@ -289,6 +289,18 @@ abstract final class FinanceRepository {
         () => _db.storage.from(_attachmentsBucket).createSignedUrl(path, 600),
       );
 
+  /// Every file under the user's own folder (used by account deletion).
+  static Future<void> removeAllMyAttachments() async {
+    final bucket = _db.storage.from(_attachmentsBucket);
+    while (true) {
+      final files = await bucket.list(
+          path: _uid, searchOptions: const SearchOptions(limit: 100));
+      if (files.isEmpty) return;
+      await bucket.remove([for (final f in files) '$_uid/${f.name}']);
+      if (files.length < 100) return;
+    }
+  }
+
   static Future<void> removeAttachment(String path) async {
     try {
       await _db.storage.from(_attachmentsBucket).remove([path]);

@@ -38,6 +38,22 @@ jobs:
       - name: Generate platform folders
         run: flutter create . --platforms=web,android --org com.emeraldfinance --project-name emerald_finance
 
+      - name: Release keystore (optional — needs ANDROID_KEYSTORE_* secrets)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+            printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=%s\nstoreFile=upload-keystore.jks\n' \
+              "$KEYSTORE_PASSWORD" "$KEY_PASSWORD" "$KEY_ALIAS" > android/key.properties
+            echo "Release keystore installed"
+          else
+            echo "No keystore secret — test signing only"
+          fi
+
       - name: Patch platforms (name, internet, auth deep link)
         run: python3 tool/patch_platforms.py
 
@@ -65,6 +81,21 @@ jobs:
           flutter build apk --release
           --dart-define=SUPABASE_URL=$SUPABASE_URL
           --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+      - name: Build App Bundle (Play Store)
+        if: ${{ hashFiles('android/key.properties') != '' }}
+        run: >
+          flutter build appbundle --release
+          --dart-define=SUPABASE_URL=$SUPABASE_URL
+          --dart-define=SUPABASE_ANON_KEY=$SUPABASE_ANON_KEY
+
+      - name: Upload App Bundle
+        if: ${{ hashFiles('android/key.properties') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
 
       - name: Publish APK (latest build)
         uses: softprops/action-gh-release@v2

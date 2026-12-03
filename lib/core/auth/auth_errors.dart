@@ -49,6 +49,7 @@ abstract final class AuthErrors {
         return t.errReceivedRequired;
       }
       if (m.contains('Account is archived')) return t.errAccountArchived;
+      if (m.contains('Settle your group balances')) return t.errSettleBeforeDeleting;
       if (m.contains('Settle your balances')) return t.errSettleBeforeLeaving;
       if (m.contains('Payment exceeds')) return t.errPaymentExceeds;
       if (m.contains('Nothing to settle')) return t.errNothingToSettle;
