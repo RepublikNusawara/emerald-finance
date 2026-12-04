@@ -1,7 +1,12 @@
-# Supabase
+# Supabase — NUSFIN backend
 
-Stage 01 has no database schema yet (by design — no fake financial logic).
+Project: `emerald-finance` (region ap-southeast-2).
 
-- `migrations/` — SQL migrations start in Stage 02 (auth profiles) and
-  Stage 03 (accounts, categories, transactions).
-- Every table will have Row Level Security enabled.
+- `migrations/` — schema, Row Level Security (enabled on every table) and RPC
+  functions. Apply in filename order.
+- `functions/` — Edge Functions: `fx-sync` (exchange rates), `ai-status`,
+  `ai-assistant`, `receipt-scan` (need secret `ANTHROPIC_API_KEY`, optional
+  `ANTHROPIC_MODEL`). Shared helpers in `functions/_shared/`.
+- `tests/` — SQL test scripts per module (core, settlement, debts, budgets,
+  reports, advanced, account deletion). Run against a branch/dev database,
+  not production.
