@@ -271,7 +271,12 @@ class _SettlementViewState extends State<SettlementView> {
                                 onPressed: () => RecordPaymentPage.open(context, group: g, from: sg.from, to: sg.to, amount: sg.amount),
                                 child: Text(s.markReceived),
                               )
-                            : null,
+                            : g.isGuest(sg.from) || g.isGuest(sg.to)
+                                ? TextButton(
+                                    onPressed: () => RecordPaymentPage.open(context, group: g, from: sg.from, to: sg.to, amount: sg.amount),
+                                    child: Text(s.record),
+                                  )
+                                : null,
                   ),
               ],
             ),

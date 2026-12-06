@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/finance/money.dart';
@@ -104,7 +105,7 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
         final ok = await confirmDialog(
           context,
           title: s.leaveGroupQ,
-          message: g.memberCount == 1 ? s.leaveLastMemberMsg : s.leaveGroupMsg,
+          message: g.accountMemberCount <= 1 ? s.leaveLastMemberMsg : s.leaveGroupMsg,
           confirmLabel: s.leaveGroup,
           destructive: true,
         );
@@ -227,9 +228,90 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
     ];
   }
 
+  /// Small dialog for a guest's name. Returns the trimmed name or null.
+  Future<String?> _nameDialog({required String title, String? initial, String? note}) async {
+    final s = context.s;
+    final ctrl = TextEditingController(text: initial ?? '');
+    final key = GlobalKey<FormState>();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        void submit() {
+          if (key.currentState!.validate()) Navigator.of(ctx).pop(ctrl.text.trim());
+        }
+
+        return AlertDialog(
+          title: Text(title),
+          content: Form(
+            key: key,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: ctrl,
+                  autofocus: true,
+                  maxLength: 60,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: s.guestNameLabel,
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (v) => (v ?? '').trim().isEmpty ? s.errGuestName : null,
+                  onFieldSubmitted: (_) => submit(),
+                ),
+                if (note != null) Text(note, style: ctx.text.bodySmall),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(s.cancel)),
+            TextButton(onPressed: submit, child: Text(s.save)),
+          ],
+        );
+      },
+    );
+    // The controller is left to the GC: the dialog may still be animating out.
+    return result;
+  }
+
+  Future<void> _addGuest(GroupOverview g) async {
+    final s = context.s;
+    final name = await _nameDialog(title: s.addGuestTitle, note: s.addGuestNote);
+    if (name == null || !mounted) return;
+    await _run('add-guest', () => GroupRepository.addGuest(g.id, name), success: s.guestAdded(name));
+  }
+
+  Future<void> _guestAction(GroupOverview g, GroupMember m, String action) async {
+    final s = context.s;
+    switch (action) {
+      case 'rename':
+        final name = await _nameDialog(title: s.renameGuest, initial: m.name);
+        if (name == null || name == m.name || !mounted) return;
+        await _run('rm-${m.userId}', () => GroupRepository.renameGuest(g.id, m.userId, name), success: s.guestRenamed);
+      case 'claim':
+        await _run('rm-${m.userId}', () async {
+          final link = await GroupRepository.guestClaimLink(g.id, m.userId);
+          await Clipboard.setData(ClipboardData(text: link));
+        }, success: s.guestClaimNote(m.name));
+      case 'remove':
+        final ok = await confirmDialog(
+          context,
+          title: s.removeMemberQ(m.name),
+          message: s.removeGuestMsg,
+          confirmLabel: s.remove,
+          destructive: true,
+        );
+        if (!ok || !mounted) return;
+        await _run('rm-${m.userId}', () => GroupRepository.removeMember(g.id, m.userId), success: s.memberRemoved);
+    }
+  }
+
   List<Widget> _members(GroupOverview g) {
     final s = context.s;
     final p = context.palette;
+    const spinner = SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2));
     return [
       AppCard(
         padding: EdgeInsets.zero,
@@ -239,32 +321,47 @@ class _GroupDetailsPageState extends State<GroupDetailsPage> {
               ListTile(
                 leading: MemberAvatar(member: m),
                 title: Text(m.userId == g.me ? '${m.name} (${s.you})' : m.name),
-                subtitle: Text(m.isOwner ? s.roleOwner : s.roleMember),
-                trailing: g.isOwner && m.userId != g.me
-                    ? (_busy == 'rm-${m.userId}'
-                        ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : IconButton(
-                            tooltip: s.removeMember,
-                            icon: Icon(Icons.person_remove_outlined, color: p.expense),
-                            onPressed: () async {
-                              final ok = await confirmDialog(
-                                context,
-                                title: s.removeMemberQ(m.name),
-                                message: s.removeMemberMsg,
-                                confirmLabel: s.remove,
-                                destructive: true,
-                              );
-                              if (!ok || !mounted) return;
-                              await _run('rm-${m.userId}', () => GroupRepository.removeMember(g.id, m.userId),
-                                  success: s.memberRemoved);
-                            },
-                          ))
-                    : null,
+                subtitle: Text(m.isOwner ? s.roleOwner : (m.isGuest ? s.roleGuest : s.roleMember)),
+                trailing: _busy == 'rm-${m.userId}'
+                    ? spinner
+                    : m.isGuest
+                        ? PopupMenuButton<String>(
+                            onSelected: (a) => _guestAction(g, m, a),
+                            itemBuilder: (_) => [
+                              PopupMenuItem(value: 'rename', child: Text(s.renameGuest)),
+                              PopupMenuItem(value: 'claim', child: Text(s.copyClaimLink)),
+                              PopupMenuItem(value: 'remove', child: Text(s.removeMember)),
+                            ],
+                          )
+                        : g.isOwner && m.userId != g.me
+                            ? IconButton(
+                                tooltip: s.removeMember,
+                                icon: Icon(Icons.person_remove_outlined, color: p.expense),
+                                onPressed: () async {
+                                  final ok = await confirmDialog(
+                                    context,
+                                    title: s.removeMemberQ(m.name),
+                                    message: s.removeMemberMsg,
+                                    confirmLabel: s.remove,
+                                    destructive: true,
+                                  );
+                                  if (!ok || !mounted) return;
+                                  await _run('rm-${m.userId}', () => GroupRepository.removeMember(g.id, m.userId),
+                                      success: s.memberRemoved);
+                                },
+                              )
+                            : null,
               ),
           ],
         ),
       ),
       AppSpacing.gapLg,
+      FilledButton.tonalIcon(
+        onPressed: _busy == 'add-guest' ? null : () => _addGuest(g),
+        icon: _busy == 'add-guest' ? spinner : const Icon(Icons.person_add_rounded),
+        label: Text(s.addGuest),
+      ),
+      AppSpacing.gapSm,
       OutlinedButton.icon(
         onPressed: () => _menu('invite'),
         icon: const Icon(Icons.person_add_alt_1_outlined),

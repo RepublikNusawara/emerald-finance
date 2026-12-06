@@ -84,6 +84,7 @@ class GroupMember {
     required this.isOwner,
     required this.net,
     this.isFormer = false,
+    this.isGuest = false,
     this.paid = 0,
     this.share = 0,
     this.sent = 0,
@@ -98,6 +99,7 @@ class GroupMember {
         avatarUrl: j['avatar_url'] as String?,
         isOwner: j['role'] == 'owner',
         isFormer: j['role'] == 'former',
+        isGuest: j['is_guest'] == true,
         net: _n(j['net']),
         paid: _n(j['paid']),
         share: _n(j['share']),
@@ -112,6 +114,9 @@ class GroupMember {
   final String? avatarUrl;
   final bool isOwner;
   final bool isFormer;
+
+  /// Added by name only (no account). Can be claimed by a real account later.
+  final bool isGuest;
 
   /// paid − share + sent − received (server-calculated).
   final double net;
@@ -362,6 +367,11 @@ class GroupOverview {
   /// Current (non-former) members.
   List<GroupMember> get activeMembers => [for (final m in members) if (!m.isFormer) m];
 
+  /// Current members with an account (guests excluded).
+  int get accountMemberCount => [for (final m in activeMembers) if (!m.isGuest) m].length;
+
+  bool isGuest(String id) => member(id)?.isGuest ?? false;
+
   List<GroupPayment> get awaitingMyConfirmation =>
       [for (final p in payments) if (p.status == PaymentStatus.pending && p.to == me) p];
 
@@ -503,6 +513,7 @@ class InvitePreview {
     this.invitedBy,
     this.email,
     this.alreadyMember = false,
+    this.guestName,
   });
 
   factory InvitePreview.fromJson(Map<String, dynamic> j) => InvitePreview(
@@ -515,6 +526,7 @@ class InvitePreview {
         invitedBy: j['invited_by'] as String?,
         email: j['email'] as String?,
         alreadyMember: j['already_member'] == true,
+        guestName: j['guest_name'] as String?,
       );
 
   final bool valid;
@@ -526,6 +538,10 @@ class InvitePreview {
   final String? invitedBy;
   final String? email;
   final bool alreadyMember;
+
+  /// Set when the link claims a guest's records instead of a normal invite.
+  final String? guestName;
+  bool get isGuestClaim => guestName != null;
 }
 
 class PendingInvite {

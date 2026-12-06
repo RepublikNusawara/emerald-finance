@@ -119,6 +119,20 @@ abstract final class GroupRepository {
   static Future<void> removeMember(String groupId, String userId) =>
       _guard(() => _rpc('remove_member', {'p_group': groupId, 'p_user': userId}));
 
+  // ---------------------------------------------------------------- Guests
+  /// Adds a member by name only (no account, no email). Returns the guest id.
+  static Future<String> addGuest(String groupId, String name) =>
+      _guard(() async => await _rpc('add_guest_member', {'p_group': groupId, 'p_name': name.trim()}) as String);
+
+  static Future<void> renameGuest(String groupId, String guestId, String name) =>
+      _guard(() => _rpc('rename_guest_member', {'p_group': groupId, 'p_guest': guestId, 'p_name': name.trim()}));
+
+  /// Link that lets the real person take over this guest's records.
+  static Future<String> guestClaimLink(String groupId, String guestId) => _guard(() async {
+        final token = await _rpc('create_guest_claim', {'p_group': groupId, 'p_guest': guestId}) as String;
+        return inviteLink(token);
+      });
+
   // ---------------------------------------------------------------- Invitations
   static Future<GroupInvite> createInvitation(String groupId, {String? email}) =>
       _guard(() async {

@@ -64,7 +64,11 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
       await SessionPrefs.setPendingInvite(null);
       GroupEvents.instance.changed();
       if (!mounted) return;
-      AppToast.success(context, context.s.joinedGroup(_preview?.name ?? ''));
+      final pv = _preview;
+      AppToast.success(
+        context,
+        pv != null && pv.isGuestClaim ? context.s.claimedRecords(pv.guestName!) : context.s.joinedGroup(pv?.name ?? ''),
+      );
       context.go(AppRoutes.groups);
       context.push(AppRoutes.groupDetails(gid));
     } catch (e) {
@@ -124,8 +128,16 @@ class _JoinGroupPageState extends State<JoinGroupPage> {
               AppSpacing.gapMd,
               InlineMessage.info(s.inviteForEmail(p.email!)),
             ],
+            if (p.isGuestClaim) ...[
+              AppSpacing.gapMd,
+              Text(s.claimTitle(p.guestName!), style: context.text.titleSmall, textAlign: TextAlign.center),
+              AppSpacing.gapXs,
+              InlineMessage.info(s.claimMsg(p.guestName!)),
+            ],
             AppSpacing.gapXl,
-            if (p.alreadyMember)
+            if (p.isGuestClaim && _signedIn)
+              LoadingButton(label: s.claimAndJoin, loading: _joining, onPressed: _join)
+            else if (p.alreadyMember)
               FilledButton(
                 onPressed: () {
                   SessionPrefs.setPendingInvite(null);

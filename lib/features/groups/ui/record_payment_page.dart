@@ -13,7 +13,8 @@ import '../../finance/ui/attachment_picker.dart';
 import '../data/group_models.dart';
 import '../data/group_repository.dart';
 
-/// Record a payment between me and another member. The server re-checks the
+/// Record a payment between me and another member (or, when a guest is
+/// involved, between any two members). The server re-checks the
 /// amount against the outstanding balance; only confirmed payments count.
 class RecordPaymentPage extends StatefulWidget {
   const RecordPaymentPage({
@@ -77,14 +78,20 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
   GroupOverview get _g => widget.group;
   String get _cur => _g.currency;
 
+  /// A payment between two other people (only allowed when one is a guest).
+  bool get _thirdParty =>
+      widget.from != null && widget.to != null && widget.from != _g.me && widget.to != _g.me;
+
   @override
   void initState() {
     super.initState();
     final me = _g.me;
     _iPaid = widget.to != me;
-    _other = _iPaid ? widget.to : widget.from;
-    if (_other == me) _other = null;
-    _other ??= _defaultOther();
+    if (!_thirdParty) {
+      _other = _iPaid ? widget.to : widget.from;
+      if (_other == me) _other = null;
+      _other ??= _defaultOther();
+    }
     final a = widget.amount ?? _suggested();
     if (a != null && a > 0) _amount.text = Money.toInput(a, _cur);
   }
@@ -113,12 +120,15 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     return others.isEmpty ? null : others.first.userId;
   }
 
-  String get _payer => _iPaid ? _g.me : (_other ?? '');
-  String get _receiver => _iPaid ? (_other ?? '') : _g.me;
+  String get _payer => _thirdParty ? widget.from! : (_iPaid ? _g.me : (_other ?? ''));
+  String get _receiver => _thirdParty ? widget.to! : (_iPaid ? (_other ?? '') : _g.me);
+
+  /// Recorded as confirmed at once: I am the receiver, or the receiver is a guest.
+  bool get _confirmsNow => _receiver == _g.me || _g.isGuest(_receiver);
 
   /// Largest amount the server will accept for this pair right now.
   double get _max {
-    if (_other == null) return 0;
+    if (_payer.isEmpty || _receiver.isEmpty) return 0;
     final owed = -_eff(_payer);
     final credit = _eff(_receiver);
     return math.max(0, math.min(owed, credit));
@@ -164,7 +174,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
       final s = context.s;
       AppToast.success(
         context,
-        _iPaid ? s.paymentSentForConfirmation(_g.nameOf(_other!, fallback: s.member)) : s.paymentRecorded,
+        _confirmsNow ? s.paymentRecorded : s.paymentSentForConfirmation(_g.nameOf(_receiver, fallback: s.member)),
       );
       Navigator.of(context).pop();
     } catch (e) {
@@ -182,17 +192,27 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
     final me = _g.me;
     final others = _g.activeMembers.where((m) => m.userId != me).toList();
     final max = _max;
-    final otherName = _other == null ? '' : _g.nameOf(_other!, fallback: s.member);
+    final receiverName = _g.nameOf(_receiver, fallback: s.member);
+    final ready = _thirdParty || others.isNotEmpty;
 
     return PageScaffold(
       title: s.recordPayment,
-      bottom: LoadingButton(label: s.recordPayment, loading: _saving, onPressed: others.isEmpty ? null : _save),
+      bottom: LoadingButton(label: s.recordPayment, loading: _saving, onPressed: ready ? _save : null),
       children: [
         Form(
           key: _form,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_thirdParty)
+                AppCard(
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.swap_horiz_rounded),
+                    title: Text(s.paysTo(_g.nameOf(_payer, fallback: s.member), receiverName)),
+                  ),
+                )
+              else ...[
               SegmentedButton<bool>(
                 showSelectedIcon: false,
                 segments: [
@@ -224,6 +244,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
                     _resetAmount();
                   }),
                 ),
+              ],
               AppSpacing.gapLg,
               AppCard(
                 padding: const EdgeInsets.all(AppSpacing.xl),
@@ -298,8 +319,10 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
                 onChanged: (picked, _) => _proof = picked,
               ),
               AppSpacing.gapMd,
-              if (_other != null)
-                InlineMessage.info(_iPaid ? s.needsConfirmationBy(otherName) : s.receiverConfirmsNow),
+              if (_receiver.isNotEmpty)
+                InlineMessage.info(_g.isGuest(_receiver)
+                    ? s.guestPaymentNow
+                    : (_confirmsNow ? s.receiverConfirmsNow : s.needsConfirmationBy(receiverName))),
               if (_error != null) ...[
                 AppSpacing.gapLg,
                 InlineMessage.error(_error!),
