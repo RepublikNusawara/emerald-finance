@@ -75,6 +75,10 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
   late SplitMethod _method;
   final Set<String> _selected = {};
   final Map<String, TextEditingController> _exact = {};
+
+  /// Exact-amount boxes the user typed in; all others are filled automatically
+  /// with an even split of what is left.
+  final Set<String> _exactManual = {};
   final Map<String, TextEditingController> _percent = {};
   final Map<String, TextEditingController> _shares = {};
   PickedAttachment? _newReceipt;
@@ -92,7 +96,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
     super.initState();
     final e = widget.existing;
     _amount = TextEditingController(text: e == null ? '' : Money.toInput(e.amount, _cur))
-      ..addListener(_refresh);
+      ..addListener(_onAmountChanged);
     _description = TextEditingController(text: e?.description ?? '');
     _notes = TextEditingController(text: e?.notes ?? '');
     _paidBy = e?.paidBy ?? _g.me;
@@ -123,6 +127,64 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
       v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toString().replaceFirst(RegExp(r'0+$'), '');
 
   void _refresh() => setState(() {});
+
+  String _lastAmount = '';
+
+  void _onAmountChanged() {
+    if (_amount.text != _lastAmount) {
+      _lastAmount = _amount.text;
+      if (_method == SplitMethod.exact) _rebalanceExact();
+    }
+    _refresh();
+  }
+
+  void _onExactTyped(String id, String text) {
+    if (text.trim().isEmpty) {
+      _exactManual.remove(id);
+    } else {
+      _exactManual.add(id);
+    }
+    _rebalanceExact();
+  }
+
+  /// Splits (total − typed amounts) evenly over the boxes the user did not type
+  /// in. Leftover cents go to the first people so the sum always matches.
+  void _rebalanceExact() {
+    final amount = Money.parse(_amount.text, _cur);
+    final auto = [for (final m in _g.activeMembers) if (!_exactManual.contains(m.userId)) m.userId];
+    if (auto.isEmpty) return;
+    if (amount == null || amount <= 0) {
+      for (final id in auto) {
+        _exact[id]!.text = '';
+      }
+      return;
+    }
+    var typed = 0;
+    for (final id in _exactManual) {
+      typed += _toMinor(Money.parse(_exact[id]?.text ?? '', _cur) ?? 0);
+    }
+    final rest = _toMinor(amount) - typed;
+    final each = rest > 0 ? rest ~/ auto.length : 0;
+    var extra = rest > 0 ? rest - each * auto.length : 0;
+    for (final id in auto) {
+      var v = each;
+      if (extra > 0) {
+        v++;
+        extra--;
+      }
+      final text = v > 0 ? Money.toInput(_fromMinor(v), _cur) : '';
+      if (_exact[id]!.text != text) _exact[id]!.text = text;
+    }
+  }
+
+  void _setMethod(SplitMethod m) => setState(() {
+        _method = m;
+        // Fresh exact split: start from an even split that updates as you type.
+        if (m == SplitMethod.exact && _exact.values.every((c) => c.text.trim().isEmpty)) {
+          _exactManual.clear();
+          _rebalanceExact();
+        }
+      });
 
   @override
   void dispose() {
@@ -376,7 +438,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                       label: Text(GroupVisuals.methodName(s, m)),
                       selected: _method == m,
                       showCheckmark: false,
-                      onSelected: (_) => setState(() => _method = m),
+                      onSelected: (_) => _setMethod(m),
                       shape: StadiumBorder(side: BorderSide(color: p.border)),
                     ),
                 ],
@@ -433,7 +495,12 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
     Widget? input;
     switch (_method) {
       case SplitMethod.exact:
-        input = _field(_exact[m.userId]!, suffix: Money.symbolFor(_cur));
+        input = _field(
+          _exact[m.userId]!,
+          suffix: Money.symbolFor(_cur),
+          onChanged: (v) => _onExactTyped(m.userId, v),
+          muted: !_exactManual.contains(m.userId),
+        );
       case SplitMethod.percentage:
         input = _field(_percent[m.userId]!, suffix: '%');
       case SplitMethod.shares:
@@ -481,8 +548,16 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
     );
   }
 
-  Widget _field(TextEditingController c, {required String suffix}) => TextField(
+  Widget _field(
+    TextEditingController c, {
+    required String suffix,
+    ValueChanged<String>? onChanged,
+    bool muted = false,
+  }) =>
+      TextField(
         controller: c,
+        onChanged: onChanged,
+        style: muted ? TextStyle(color: context.palette.textSecondary) : null,
         textAlign: TextAlign.end,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),
         decoration: InputDecoration(

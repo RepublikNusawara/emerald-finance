@@ -626,7 +626,7 @@ class S {
   String get splitSelected => 'Selected members';
   String splitMethodHelp(String m) => switch (m) {
         'equal' => 'Split equally between all members.',
-        'exact' => 'Enter how much each person owes. Amounts must add up to the total.',
+        'exact' => 'Type an amount for anyone — the rest is split evenly among the others. Clear a box to split it automatically again; type 0 to leave someone out.',
         'percentage' => 'Enter a percentage per person. Must add up to 100%.',
         'shares' => 'Give each person a number of shares, e.g. 2 for someone who had twice as much.',
         _ => 'Tick who shares this expense; it is split equally between them.',
@@ -1687,7 +1687,7 @@ class SId extends S {
   @override String get splitSelected => 'Anggota terpilih';
   @override String splitMethodHelp(String m) => switch (m) {
         'equal' => 'Dibagi rata ke semua anggota.',
-        'exact' => 'Isi jumlah yang ditanggung tiap orang. Totalnya harus sama dengan jumlah total.',
+        'exact' => 'Isi jumlah untuk siapa saja — sisanya otomatis dibagi rata ke yang lain. Kosongkan kolom agar dihitung otomatis lagi; isi 0 untuk tidak ikut.',
         'percentage' => 'Isi persentase tiap orang. Totalnya harus 100%.',
         'shares' => 'Beri tiap orang jumlah porsi, mis. 2 untuk yang makan dua kali lebih banyak.',
         _ => 'Centang siapa saja yang ikut; dibagi rata di antara mereka.',
