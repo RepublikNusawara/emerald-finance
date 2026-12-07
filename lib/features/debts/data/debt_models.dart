@@ -208,3 +208,51 @@ class DebtMovement {
   final String currency;
   final DateTime date;
 }
+
+/// Normalised person key: one "account" per person and direction.
+String debtPersonKey(String name) => name.trim().toLowerCase().replaceAll(RegExp(r'\s+'), ' ');
+
+/// All debts with one person in one direction, shown as a single account.
+class DebtPerson {
+  DebtPerson({required this.name, required this.direction, required this.debts});
+
+  final String name;
+  final DebtDirection direction;
+
+  /// Newest first.
+  final List<Debt> debts;
+
+  String get key => debtPersonKey(name);
+  bool get isOpen => debts.any((d) => d.isOpen);
+  int get openCount => debts.where((d) => d.isOpen).length;
+  bool get hasOverdue => debts.any((d) => d.status == DebtStatus.overdue);
+  DateTime get latest => debts.first.borrowedOn;
+
+  Map<String, double> _sum(double Function(Debt d) f) {
+    final m = <String, double>{};
+    for (final d in debts) {
+      m[d.currency] = (m[d.currency] ?? 0) + f(d);
+    }
+    return m;
+  }
+
+  /// Outstanding per currency (never converted).
+  Map<String, double> get outstanding => _sum((d) => d.outstanding);
+  Map<String, double> get total => _sum((d) => d.amount);
+  Map<String, double> get paid => _sum((d) => d.paid);
+
+  /// Groups debts into person accounts (direction + name, case-insensitive).
+  static List<DebtPerson> group(Iterable<Debt> debts) {
+    final map = <String, DebtPerson>{};
+    for (final d in debts) {
+      final k = '${d.direction.db}|${debtPersonKey(d.person)}';
+      map.putIfAbsent(k, () => DebtPerson(name: d.person.trim(), direction: d.direction, debts: [])).debts.add(d);
+    }
+    final list = map.values.toList();
+    for (final p in list) {
+      p.debts.sort((a, b) => b.borrowedOn.compareTo(a.borrowedOn));
+    }
+    list.sort((a, b) => b.latest.compareTo(a.latest));
+    return list;
+  }
+}

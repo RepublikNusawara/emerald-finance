@@ -12,6 +12,7 @@ import 'data/debt_models.dart';
 import 'data/debt_repository.dart';
 import 'ui/debt_detail_page.dart';
 import 'ui/debt_editor_page.dart';
+import 'ui/debt_person_page.dart';
 import 'ui/debt_visuals.dart';
 
 enum _Filter { all, owedToMe, iOwe }
@@ -84,8 +85,9 @@ class _DebtsPageState extends State<DebtsPage> {
             _Filter.owedToMe => d.direction == DebtDirection.owedToMe,
             _Filter.iOwe => d.direction == DebtDirection.iOwe,
           };
-      final open = debts.where((d) => d.isOpen && keep(d)).toList();
-      final paid = debts.where((d) => !d.isOpen && keep(d)).toList();
+      final people = DebtPerson.group(debts.where(keep));
+      final open = people.where((x) => x.isOpen).toList();
+      final paid = people.where((x) => !x.isOpen).toList();
       final overdue = debts.where((d) => d.status == DebtStatus.overdue).toList();
       final reminders = debts
           .where((d) => d.reminderDue && d.status != DebtStatus.overdue)
@@ -217,7 +219,7 @@ class _DebtsPageState extends State<DebtsPage> {
             onSelectionChanged: (v) => setState(() => _filter = v.first),
           ),
           AppSpacing.gapMd,
-          SectionHeader(title: s.openDebts),
+          SectionHeader(title: s.debtPeople),
           if (open.isEmpty)
             AppCard(
               child: PlaceholderState(
@@ -230,19 +232,23 @@ class _DebtsPageState extends State<DebtsPage> {
           else
             AppCard(
               padding: EdgeInsets.zero,
-              child: Column(children: [for (final d in open) DebtTile(debt: d, onTap: () => _open(d))]),
+              child: Column(children: [
+                for (final x in open) DebtPersonTile(person: x, onTap: () => DebtPersonPage.open(context, x)),
+              ]),
             ),
           if (paid.isNotEmpty) ...[
             AppSpacing.gapMd,
             TextButton.icon(
               onPressed: () => setState(() => _showPaid = !_showPaid),
               icon: Icon(_showPaid ? Icons.expand_less_rounded : Icons.expand_more_rounded),
-              label: Text(s.paidDebtsCount(paid.length)),
+              label: Text(s.paidPeopleCount(paid.length)),
             ),
             if (_showPaid)
               AppCard(
                 padding: EdgeInsets.zero,
-                child: Column(children: [for (final d in paid) DebtTile(debt: d, onTap: () => _open(d))]),
+                child: Column(children: [
+                  for (final x in paid) DebtPersonTile(person: x, onTap: () => DebtPersonPage.open(context, x)),
+                ]),
               ),
           ],
         ],
@@ -254,7 +260,10 @@ class _DebtsPageState extends State<DebtsPage> {
       bottom: SizedBox(
         width: double.infinity,
         child: FilledButton.icon(
-          onPressed: () => DebtEditorPage.open(context),
+          onPressed: () => DebtEditorPage.open(
+            context,
+            direction: _filter == _Filter.iOwe ? DebtDirection.iOwe : DebtDirection.owedToMe,
+          ),
           icon: const Icon(Icons.add_rounded),
           label: Text(s.recordDebt),
         ),

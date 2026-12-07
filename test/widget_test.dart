@@ -180,6 +180,24 @@ void main() {
     expect(DebtDirection.iOwe.db, 'i_owe');
   });
 
+  test('debts group into one account per person and direction', () {
+    Debt mk(String id, String dir, String who, num amt, num out, String on) => Debt.fromJson({
+          'id': id, 'direction': dir, 'counterparty': who, 'amount': amt, 'currency': 'IDR',
+          'borrowed_on': on, 'paid': amt - out, 'outstanding': out, 'status': out > 0 ? 'pending' : 'paid',
+        });
+    final people = DebtPerson.group([
+      mk('a', 'owed_to_me', 'Budi', 100, 100, '2026-11-01'),
+      mk('b', 'owed_to_me', ' budi ', 50, 20, '2026-12-01'),
+      mk('c', 'i_owe', 'Budi', 30, 30, '2026-10-01'),
+    ]);
+    expect(people.length, 2);
+    final budi = people.firstWhere((x) => x.direction == DebtDirection.owedToMe);
+    expect(budi.debts.length, 2);
+    expect(budi.debts.first.id, 'b');
+    expect(budi.outstanding['IDR'], 120);
+    expect(budi.openCount, 2);
+  });
+
   test('budget overview parses periods, alerts and totals', () {
     final o = BudgetsOverview.fromJson({
       'budgets': [

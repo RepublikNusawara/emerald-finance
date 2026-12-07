@@ -19,14 +19,17 @@ import '../data/debt_repository.dart';
 
 /// Create or edit a personal debt record.
 class DebtEditorPage extends StatefulWidget {
-  const DebtEditorPage({super.key, this.debt, this.direction});
+  const DebtEditorPage({super.key, this.debt, this.direction, this.person});
 
   final Debt? debt;
   final DebtDirection? direction;
 
-  static Future<String?> open(BuildContext context, {Debt? debt, DebtDirection? direction}) =>
+  /// Pre-filled person (adding to an existing person account).
+  final String? person;
+
+  static Future<String?> open(BuildContext context, {Debt? debt, DebtDirection? direction, String? person}) =>
       Navigator.of(context, rootNavigator: true).push<String>(
-        MaterialPageRoute(builder: (_) => DebtEditorPage(debt: debt, direction: direction)),
+        MaterialPageRoute(builder: (_) => DebtEditorPage(debt: debt, direction: direction, person: person)),
       );
 
   @override
@@ -55,6 +58,9 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
   String? _error;
   final String _clientRef = _uuidV4();
 
+  /// Existing person accounts per direction, for quick pick.
+  List<DebtPerson> _people = const [];
+
   bool get _isEdit => widget.debt != null;
   bool get _currencyLocked => (widget.debt?.paymentCount ?? 0) > 0;
 
@@ -74,7 +80,7 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
     final d = widget.debt;
     _direction = d?.direction ?? widget.direction ?? DebtDirection.owedToMe;
     _currency = d?.currency ?? ProfileController.instance.profile?.currency ?? 'IDR';
-    _person = TextEditingController(text: d?.person ?? '');
+    _person = TextEditingController(text: d?.person ?? widget.person ?? '');
     _contact = TextEditingController(text: d?.contact ?? '');
     _amount = TextEditingController(text: d == null ? '' : Money.toInput(d.amount, d.currency));
     _description = TextEditingController(text: d?.description ?? '');
@@ -83,6 +89,16 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
     _dueDate = d?.dueDate;
     _remind = d == null ? 3 : d.remindDaysBefore;
     _accountId = d?.accountId;
+    if (d == null && widget.person == null) _loadPeople();
+  }
+
+  Future<void> _loadPeople() async {
+    try {
+      final all = await DebtRepository.debts();
+      if (mounted) setState(() => _people = DebtPerson.group(all));
+    } catch (_) {
+      // Suggestions are optional.
+    }
   }
 
   @override
@@ -117,6 +133,15 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
     if (picked != null) setState(() => _dueDate = picked);
   }
 
+  /// Same person (case-insensitive) → reuse the account's spelling.
+  String _matchPerson(String name) {
+    final k = debtPersonKey(name);
+    for (final x in _people) {
+      if (x.direction == _direction && x.key == k) return x.name;
+    }
+    return name.trim();
+  }
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -133,7 +158,7 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
       final id = await DebtRepository.save(
         id: widget.debt?.id,
         direction: _direction,
-        person: _person.text,
+        person: _matchPerson(_person.text),
         contact: _contact.text,
         amount: Money.parse(_amount.text, _currency)!,
         currency: _currency,
@@ -272,6 +297,26 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
                   return null;
                 },
               ),
+              if (!_isEdit && _people.any((x) => x.direction == _direction)) ...[
+                AppSpacing.gapSm,
+                Text(s.pickExistingPerson, style: context.text.bodySmall),
+                AppSpacing.gapXs,
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final x in _people.where((x) => x.direction == _direction).take(20))
+                      ChoiceChip(
+                        avatar: const Icon(Icons.person_outline, size: 16),
+                        label: Text(x.name),
+                        selected: debtPersonKey(_person.text) == x.key,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _person.text = x.name),
+                        shape: StadiumBorder(side: BorderSide(color: p.border)),
+                      ),
+                  ],
+                ),
+              ],
               AppSpacing.gapLg,
               AppTextField(
                 label: s.contactOptional,

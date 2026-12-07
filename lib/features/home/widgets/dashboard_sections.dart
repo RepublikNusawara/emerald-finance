@@ -16,7 +16,10 @@ import '../../accounts/account_editor_sheet.dart';
 import '../../finance/data/finance_store.dart';
 import '../../finance/data/models.dart';
 import '../../finance/ui/finance_visuals.dart';
+import '../../debts/data/debt_models.dart';
+import '../../debts/data/debt_repository.dart';
 import '../../debts/ui/debt_detail_page.dart';
+import '../../finance/data/finance_events.dart';
 import '../../groups/data/group_models.dart';
 import '../../groups/data/group_repository.dart';
 import '../../groups/ui/group_visuals.dart';
@@ -38,7 +41,7 @@ class SummaryStats extends StatelessWidget {
     final remaining = data.budgetRemaining;
 
     Widget tile(String label, IconData icon, Color color, String? value,
-            {String? note, Color? valueColor, VoidCallback? onTap}) =>
+            {String? note, Color? valueColor, VoidCallback? onTap, Widget? valueWidget}) =>
         AppCard(
           onTap: onTap,
           child: Column(
@@ -51,6 +54,9 @@ class SummaryStats extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis),
               const SizedBox(height: AppSpacing.xxs),
+              if (valueWidget != null)
+                valueWidget
+              else
               FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
@@ -80,9 +86,11 @@ class SummaryStats extends StatelessWidget {
       final tiles = [
         tile(s.owedToYou, Icons.south_west_rounded, p.income,
             Money.format(data.owedToMe, c),
+            valueWidget: DebtTotalsValue(owedToMe: true, fallback: Money.format(data.owedToMe, c)),
             onTap: () => context.push(AppRoutes.debts)),
         tile(s.youOwe, Icons.north_east_rounded, p.expense,
             Money.format(data.iOwe, c),
+            valueWidget: DebtTotalsValue(owedToMe: false, fallback: Money.format(data.iOwe, c)),
             note: data.overdueDebts > 0 ? s.overdueDebtsCount(data.overdueDebts) : null,
             onTap: () => context.push(AppRoutes.debts)),
         tile(
@@ -123,6 +131,72 @@ class SummaryStats extends StatelessWidget {
         ],
       );
     });
+  }
+}
+
+/// Total owed to me / I owe across every currency — the same totals the
+/// Debts page shows (from `debts_overview`).
+class DebtTotalsValue extends StatefulWidget {
+  const DebtTotalsValue({super.key, required this.owedToMe, required this.fallback});
+
+  final bool owedToMe;
+  final String fallback;
+
+  @override
+  State<DebtTotalsValue> createState() => _DebtTotalsValueState();
+}
+
+class _DebtTotalsValueState extends State<DebtTotalsValue> {
+  static DebtsOverview? _cache;
+  final _events = FinanceEvents.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    _events.addListener(_load);
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _events.removeListener(_load);
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final o = await DebtRepository.overview();
+      if (!mounted) return;
+      setState(() => _cache = o);
+    } catch (_) {
+      // Keep the dashboard figure.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final color = widget.owedToMe ? p.income : p.expense;
+    final o = _cache;
+    final lines = <String>[];
+    if (o != null) {
+      for (final t in o.totals) {
+        final v = widget.owedToMe ? t.owedToMe : t.iOwe;
+        if (v > 0) lines.add(Money.format(v, t.currency));
+      }
+    }
+    if (lines.isEmpty) lines.add(widget.fallback);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final l in lines)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(l, style: AppTypography.amount(size: 18, color: color)),
+          ),
+      ],
+    );
   }
 }
 
