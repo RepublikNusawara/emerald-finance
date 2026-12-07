@@ -75,7 +75,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   static String _hash(String salt, String pin) {
-    var h = utf8.encode('$salt:$pin');
+    List<int> h = utf8.encode('$salt:$pin');
     for (var i = 0; i < 2000; i++) {
       h = sha256.convert(h).bytes;
     }
