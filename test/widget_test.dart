@@ -86,6 +86,13 @@ void main() {
     expect(Money.parse('1.250.000', 'IDR'), 1250000);
     expect(Money.parse('abc', 'IDR'), isNull);
     expect(Money.parse('0', 'IDR'), isNull);
+    // Add/subtract expressions auto-sum.
+    expect(Money.parse('100000+50000-20000', 'IDR'), 130000);
+    expect(Money.parse('1.000 + 500', 'IDR'), 1500);
+    expect(Money.parse('10.50 + 1.25', 'AUD'), 11.75);
+    expect(Money.parse('100-100', 'IDR'), isNull); // zero not allowed
+    expect(Money.parse('100-200', 'IDR'), isNull); // negative not allowed
+    expect(Money.evaluate('100-250', 'IDR'), -150);
     expect(Money.format(1250000, 'IDR'), 'Rp 1,250,000');
     expect(Money.format(1250.5, 'AUD'), r'A$1,250.50');
     expect(Money.format(-20, 'USD'), r'−$20.00');

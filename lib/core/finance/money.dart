@@ -79,10 +79,10 @@ abstract final class Money {
     return decimals > 0 ? '$buf$decimalSep${parts[1]}' : buf.toString();
   }
 
-  /// Parses user input like "1.250.000", "1,250.50", "1250,5".
-  /// Returns null when the text is not a valid positive amount.
-  static double? parse(String input, String currency) {
-    var s = input.trim().replaceAll(RegExp(r'[^\d.,]'), '');
+  /// One number's magnitude (always ≥ 0), e.g. "1.250.000", "1,250.50".
+  /// Returns null when the term has no digits.
+  static double? _term(String raw, String currency) {
+    var s = raw.replaceAll(RegExp(r'[^\d.,]'), '');
     if (s.isEmpty) return null;
     if (decimalsFor(currency) == 0) {
       s = s.replaceAll(RegExp(r'[.,]'), '');
@@ -98,9 +98,54 @@ abstract final class Money {
       }
     }
     final v = double.tryParse(s);
-    if (v == null || v <= 0) return null;
+    if (v == null) return null;
     final factor = decimalsFor(currency) == 0 ? 1 : 100;
     return (v * factor).roundToDouble() / factor;
+  }
+
+  /// Evaluates a plain add/subtract expression, e.g. "100.000 + 50.000 - 20.000".
+  /// A single number is just a one-term expression. Returns the signed total,
+  /// or null when nothing parseable is present. Does not enforce a positive
+  /// result — callers decide (see [parse]).
+  static double? evaluate(String input, String currency) {
+    final text = input.trim();
+    if (text.isEmpty) return null;
+    double total = 0;
+    int sign = 1;
+    bool any = false;
+    final buf = StringBuffer();
+
+    void flush() {
+      if (buf.isEmpty) return;
+      final t = _term(buf.toString(), currency);
+      buf.clear();
+      if (t != null) {
+        total += sign * t;
+        any = true;
+      }
+    }
+
+    for (final ch in text.split('')) {
+      if (ch == '+' || ch == '-') {
+        flush();
+        sign = ch == '-' ? -1 : 1;
+      } else {
+        buf.write(ch);
+      }
+    }
+    flush();
+    if (!any) return null;
+    final factor = decimalsFor(currency) == 0 ? 1 : 100;
+    return (total * factor).roundToDouble() / factor;
+  }
+
+  /// Parses a user-entered amount. Accepts plain numbers ("1.250.000",
+  /// "1,250.50") and add/subtract expressions ("100+50-20"), which are summed
+  /// automatically. Returns null when the result is not a valid positive amount.
+  static double? parse(String input, String currency) {
+    final v = evaluate(input, currency);
+    if (v == null || v <= 0) return null;
+    return v;
   }
 
   /// Exact decimal string for the database (numeric column). Amounts are
