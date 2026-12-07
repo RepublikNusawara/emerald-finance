@@ -119,6 +119,38 @@ class BalanceCard extends StatelessWidget {
                   ),
                 ],
               ),
+              AppSpacing.gapMd,
+              Row(
+                children: [
+                  Expanded(
+                    child: _MiniStat(
+                      label: s.owedToYou,
+                      value: d == null ? '—' : Money.format(d.owedToMe, d.currency),
+                      icon: Icons.call_received_rounded,
+                      color: AppColors.emerald300,
+                      onTap: () => context.push(AppRoutes.debts),
+                    ),
+                  ),
+                  AppSpacing.gapMd,
+                  Expanded(
+                    child: _MiniStat(
+                      label: s.youOwe,
+                      value: d == null ? '—' : Money.format(d.iOwe, d.currency),
+                      icon: Icons.call_made_rounded,
+                      color: AppColors.amber500,
+                      onTap: () => context.push(AppRoutes.debts),
+                    ),
+                  ),
+                ],
+              ),
+              if (d != null && d.hasAccounts && (d.owedToMe != 0 || d.iOwe != 0)) ...[
+                AppSpacing.gapSm,
+                Text(
+                  '${s.netWorth}: ${Money.format(d.balance + d.owedToMe - d.iOwe, d.currency)}'
+                  '  (${s.netWorthNote})',
+                  style: context.text.labelSmall?.copyWith(color: onHero.faded(0.75)),
+                ),
+              ],
               AppSpacing.gapSm,
               Text(
                 rangeLabel,
@@ -139,16 +171,18 @@ class _MiniStat extends StatelessWidget {
     required this.value,
     required this.icon,
     required this.color,
+    this.onTap,
   });
 
   final String label;
   final String value;
   final IconData icon;
   final Color color;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final box = Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.white.faded(0.08),
@@ -195,6 +229,8 @@ class _MiniStat extends StatelessWidget {
         ],
       ),
     );
+    if (onTap == null) return box;
+    return GestureDetector(onTap: onTap, behavior: HitTestBehavior.opaque, child: box);
   }
 }
 
