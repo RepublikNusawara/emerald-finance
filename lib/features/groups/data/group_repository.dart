@@ -164,10 +164,10 @@ abstract final class GroupRepository {
     String? categoryId,
     required SplitMethod method,
     String? notes,
-    String? receiptPath,
+    List<String> receiptPaths = const [],
     required Map<String, double> splits,
   }) =>
-      _guard(() async => await _rpc('save_group_expense', {
+      _guard(() async => await _rpc('save_group_expense_receipts', {
             'p_group': groupId,
             'p_expense': id,
             'p_description': description.trim(),
@@ -177,7 +177,7 @@ abstract final class GroupRepository {
             'p_category': categoryId,
             'p_method': method.name,
             'p_notes': notes?.trim() ?? '',
-            'p_receipt_path': receiptPath,
+            'p_receipt_paths': receiptPaths,
             'p_splits': [
               for (final e in splits.entries)
                 {
@@ -190,9 +190,12 @@ abstract final class GroupRepository {
           }) as String);
 
   /// Returns the receipt path of the deleted expense (to clean up storage).
-  static Future<void> deleteExpense(String id) => _guard(() async {
+  /// Deletes the expense, then its stored files ([files] = all its receipts).
+  static Future<void> deleteExpense(String id, {List<String> files = const []}) => _guard(() async {
         final path = await _rpc('delete_group_expense', {'p_id': id}) as String?;
-        if (path != null) await removeFile(path);
+        for (final f in {...files, if (path != null) path}) {
+          await removeFile(f);
+        }
       });
 
   // ---------------------------------------------------------------- Payments

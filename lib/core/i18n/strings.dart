@@ -393,6 +393,9 @@ class S {
   String get addAttachment => 'Add photo or PDF';
   String get attachmentHint => 'JPG, PNG, WebP, HEIC or PDF · max 10 MB · private to you';
   String get attachmentSaved => 'Saved attachment';
+  String maxAttachments(int n) => 'Up to $n files';
+  String get addMore => 'Add more';
+  String multiAttachmentHint(int n) => 'Up to $n photos or PDFs · max 10 MB each · tap to open';
   String get attachmentTooLarge => 'File is larger than 10 MB.';
   String get attachmentTypeError => 'Only images or PDF files are allowed.';
   String get takePhoto => 'Take a photo';
@@ -1456,6 +1459,9 @@ class SId extends S {
   @override String get addAttachment => 'Tambah foto atau PDF';
   @override String get attachmentHint => 'JPG, PNG, WebP, HEIC, atau PDF · maks 10 MB · hanya bisa dilihat olehmu';
   @override String get attachmentSaved => 'Lampiran tersimpan';
+  @override String maxAttachments(int n) => 'Maksimal $n file';
+  @override String get addMore => 'Tambah lagi';
+  @override String multiAttachmentHint(int n) => 'Maksimal $n foto atau PDF · maks 10 MB per file · ketuk untuk membuka';
   @override String get attachmentTooLarge => 'Ukuran file lebih dari 10 MB.';
   @override String get attachmentTypeError => 'Hanya gambar atau file PDF yang diperbolehkan.';
   @override String get takePhoto => 'Ambil foto';

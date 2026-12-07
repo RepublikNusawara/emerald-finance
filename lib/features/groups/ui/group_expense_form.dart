@@ -81,8 +81,8 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
   final Set<String> _exactManual = {};
   final Map<String, TextEditingController> _percent = {};
   final Map<String, TextEditingController> _shares = {};
-  PickedAttachment? _newReceipt;
-  bool _removeReceipt = false;
+  late List<String> _keptReceipts = [...?widget.existing?.receiptPaths];
+  List<PickedAttachment> _newReceipts = [];
   bool _saving = false;
   String? _error;
 
@@ -291,13 +291,13 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
       _saving = true;
       _error = null;
     });
-    String? uploaded;
+    final uploaded = <String>[];
     try {
-      final old = widget.existing?.receiptPath;
-      if (_newReceipt != null) {
-        uploaded = await GroupRepository.uploadFile(_g.id, _newReceipt!.bytes, extension: _newReceipt!.extension);
+      final old = widget.existing?.receiptPaths ?? const <String>[];
+      for (final f in _newReceipts) {
+        uploaded.add(await GroupRepository.uploadFile(_g.id, f.bytes, extension: f.extension));
       }
-      final path = uploaded ?? (_removeReceipt ? null : old);
+      final paths = [..._keptReceipts, ...uploaded];
       await GroupRepository.saveExpense(
         groupId: _g.id,
         id: widget.existing?.id,
@@ -309,17 +309,21 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
         categoryId: _categoryId,
         method: _method,
         notes: _notes.text,
-        receiptPath: path,
+        receiptPaths: paths,
         splits: _values(),
       );
-      uploaded = null;
-      if (old != null && old != path) await GroupRepository.removeFile(old);
+      uploaded.clear();
+      for (final o in old) {
+        if (!paths.contains(o)) await GroupRepository.removeFile(o);
+      }
       GroupEvents.instance.changed();
       if (!mounted) return;
       AppToast.success(context, s.groupExpenseSaved);
       Navigator.of(context).pop();
     } catch (e) {
-      if (uploaded != null) await GroupRepository.removeFile(uploaded);
+      for (final u in uploaded) {
+        await GroupRepository.removeFile(u);
+      }
       if (mounted) setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -467,13 +471,13 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                 decoration: InputDecoration(hintText: s.notesHint, prefixIcon: const Icon(Icons.notes_rounded)),
               ),
               AppSpacing.gapSm,
-              AttachmentPicker(
+              MultiAttachmentPicker(
                 label: s.receiptAttachment,
-                existingPath: widget.existing?.receiptPath,
+                existingPaths: widget.existing?.receiptPaths ?? const [],
                 resolveUrl: GroupRepository.fileUrl,
-                onChanged: (picked, removed) {
-                  _newReceipt = picked;
-                  _removeReceipt = removed;
+                onChanged: (kept, picked) {
+                  _keptReceipts = kept;
+                  _newReceipts = picked;
                 },
               ),
               AppSpacing.gapSm,

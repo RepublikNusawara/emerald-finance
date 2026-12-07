@@ -94,7 +94,7 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
     if (!ok || !mounted) return;
     setState(() => _busy = 'delete');
     try {
-      await GroupRepository.deleteExpense(_e!.id);
+      await GroupRepository.deleteExpense(_e!.id, files: _e!.receiptPaths);
       _gone = true;
       GroupEvents.instance.changed();
       if (!mounted) return;
@@ -186,20 +186,41 @@ class _GroupExpenseDetailPageState extends State<GroupExpenseDetailPage> {
           SectionHeader(title: s.notes),
           AppCard(child: Text(e.notes!, style: context.text.bodyMedium)),
         ],
-        if (e.receiptPath != null) ...[
+        if (e.receiptPaths.length == 1) ...[
           AppSpacing.gapXl,
           SectionHeader(title: s.receiptAttachment),
           AppCard(
             padding: EdgeInsets.zero,
-            onTap: () => openAttachment(context, e.receiptPath!, resolveUrl: GroupRepository.fileUrl),
+            onTap: () => openAttachment(context, e.receiptPaths.first, resolveUrl: GroupRepository.fileUrl),
             child: ClipRRect(
               borderRadius: AppRadius.lgAll,
               child: SizedBox(
                 height: 180,
                 width: double.infinity,
-                child: AttachmentThumb(path: e.receiptPath!, resolveUrl: GroupRepository.fileUrl),
+                child: AttachmentThumb(path: e.receiptPaths.first, resolveUrl: GroupRepository.fileUrl),
               ),
             ),
+          ),
+        ] else if (e.receiptPaths.length > 1) ...[
+          AppSpacing.gapXl,
+          SectionHeader(title: '${s.receiptAttachment} · ${e.receiptPaths.length}'),
+          GridView.count(
+            crossAxisCount: 3,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: AppSpacing.sm,
+            crossAxisSpacing: AppSpacing.sm,
+            children: [
+              for (final path in e.receiptPaths)
+                AppCard(
+                  padding: EdgeInsets.zero,
+                  onTap: () => openAttachment(context, path, resolveUrl: GroupRepository.fileUrl),
+                  child: ClipRRect(
+                    borderRadius: AppRadius.lgAll,
+                    child: AttachmentThumb(path: path, resolveUrl: GroupRepository.fileUrl),
+                  ),
+                ),
+            ],
           ),
         ],
         AppSpacing.gapXl,

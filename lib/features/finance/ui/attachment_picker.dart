@@ -271,3 +271,236 @@ Future<void> openAttachment(
     if (context.mounted) AppToast.error(context, '$e');
   }
 }
+
+/// Several attachments in one field (e.g. receipts of a shared expense).
+/// Reports the kept stored paths and the newly picked files through
+/// [onChanged]; nothing is uploaded or deleted here.
+class MultiAttachmentPicker extends StatefulWidget {
+  const MultiAttachmentPicker({
+    super.key,
+    required this.label,
+    required this.onChanged,
+    this.existingPaths = const [],
+    this.resolveUrl,
+    this.max = 10,
+  });
+
+  final String label;
+  final List<String> existingPaths;
+  final Future<String> Function(String path)? resolveUrl;
+  final int max;
+  final void Function(List<String> kept, List<PickedAttachment> picked) onChanged;
+
+  @override
+  State<MultiAttachmentPicker> createState() => _MultiAttachmentPickerState();
+}
+
+class _MultiAttachmentPickerState extends State<MultiAttachmentPicker> {
+  late final List<String> _kept = [...widget.existingPaths];
+  final List<PickedAttachment> _picked = [];
+
+  int get _count => _kept.length + _picked.length;
+  int get _room => widget.max - _count;
+
+  void _notify() => widget.onChanged(List.of(_kept), List.of(_picked));
+
+  Future<void> _choose() async {
+    final s = context.s;
+    if (_room <= 0) {
+      AppToast.error(context, s.maxAttachments(widget.max));
+      return;
+    }
+    final source = await showModalBottomSheet<String>(
+      context: context,
+      useRootNavigator: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!kIsWeb)
+              ListTile(
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(s.takePhoto),
+                onTap: () => Navigator.pop(ctx, 'camera'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(s.chooseImage),
+              onTap: () => Navigator.pop(ctx, 'gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.picture_as_pdf_outlined),
+              title: Text(s.chooseFile),
+              onTap: () => Navigator.pop(ctx, 'file'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (source == null) return;
+
+    try {
+      final found = <PickedAttachment>[];
+      if (source == 'file') {
+        final res = await FilePicker.platform.pickFiles(
+          type: FileType.custom,
+          allowedExtensions: AttachmentPicker.allowed,
+          allowMultiple: true,
+          withData: true,
+        );
+        for (final f in res?.files ?? const <PlatformFile>[]) {
+          if (f.bytes == null) continue;
+          found.add(PickedAttachment(f.bytes!, (f.extension ?? 'pdf').toLowerCase(), f.name));
+        }
+      } else if (source == 'camera') {
+        final x = await ImagePicker().pickImage(
+          source: ImageSource.camera,
+          maxWidth: 2000,
+          maxHeight: 2000,
+          imageQuality: 85,
+        );
+        if (x != null) found.add(await _fromX(x));
+      } else {
+        final xs = await ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+        for (final x in xs) {
+          found.add(await _fromX(x));
+        }
+      }
+      if (found.isEmpty) return;
+      var skipped = false;
+      final ok = <PickedAttachment>[];
+      for (final f in found) {
+        if (!AttachmentPicker.allowed.contains(f.extension) ||
+            f.bytes.lengthInBytes > AttachmentPicker.maxBytes) {
+          skipped = true;
+          continue;
+        }
+        ok.add(f);
+      }
+      if (ok.length > _room) {
+        ok.removeRange(_room, ok.length);
+        if (mounted) AppToast.error(context, s.maxAttachments(widget.max));
+      } else if (skipped && mounted) {
+        AppToast.error(context, s.attachmentTooLarge);
+      }
+      setState(() => _picked.addAll(ok));
+      _notify();
+    } catch (e) {
+      if (mounted) AppToast.error(context, '$e');
+    }
+  }
+
+  static Future<PickedAttachment> _fromX(XFile x) async {
+    final name = x.name.toLowerCase();
+    final ext = name.contains('.') ? name.split('.').last : 'jpg';
+    return PickedAttachment(await x.readAsBytes(), ext, x.name);
+  }
+
+  Widget _tile({required Widget thumb, required VoidCallback onRemove, VoidCallback? onOpen}) {
+    final p = context.palette;
+    return SizedBox(
+      width: 88,
+      height: 88,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: GestureDetector(
+              onTap: onOpen,
+              child: ClipRRect(borderRadius: AppRadius.mdAll, child: thumb),
+            ),
+          ),
+          Positioned(
+            top: 2,
+            right: 2,
+            child: Material(
+              color: p.surface,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: onRemove,
+                child: Padding(
+                  padding: const EdgeInsets.all(3),
+                  child: Icon(Icons.close_rounded, size: 16, color: p.expense),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final p = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.xs, bottom: 6),
+          child: Text(
+            _count == 0 ? widget.label : '${widget.label} · $_count/${widget.max}',
+            style: context.text.labelMedium,
+          ),
+        ),
+        if (_count == 0)
+          OutlinedButton.icon(
+            onPressed: _choose,
+            icon: const Icon(Icons.attach_file_rounded),
+            label: Text(s.addAttachment),
+          )
+        else
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
+            children: [
+              for (final path in _kept)
+                _tile(
+                  thumb: AttachmentThumb(path: path, resolveUrl: widget.resolveUrl),
+                  onOpen: () => openAttachment(context, path, resolveUrl: widget.resolveUrl),
+                  onRemove: () {
+                    setState(() => _kept.remove(path));
+                    _notify();
+                  },
+                ),
+              for (final f in _picked)
+                _tile(
+                  thumb: f.isPdf ? const _PdfThumb() : Image.memory(f.bytes, fit: BoxFit.cover),
+                  onRemove: () {
+                    setState(() => _picked.remove(f));
+                    _notify();
+                  },
+                ),
+              if (_room > 0)
+                SizedBox(
+                  width: 88,
+                  height: 88,
+                  child: Material(
+                    color: p.surfaceMuted,
+                    borderRadius: AppRadius.mdAll,
+                    child: InkWell(
+                      borderRadius: AppRadius.mdAll,
+                      onTap: _choose,
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.add_photo_alternate_outlined, color: p.textSecondary),
+                          const SizedBox(height: 2),
+                          Text(s.addMore, style: context.text.bodySmall),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.xs),
+          child: Text(s.multiAttachmentHint(widget.max), style: context.text.bodySmall),
+        ),
+      ],
+    );
+  }
+}

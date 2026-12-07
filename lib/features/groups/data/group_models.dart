@@ -443,7 +443,7 @@ class GroupExpenseDetail {
     this.categoryName,
     this.categoryIcon,
     this.notes,
-    this.receiptPath,
+    this.receiptPaths = const [],
     required this.me,
     required this.isOwner,
     required this.splits,
@@ -469,7 +469,10 @@ class GroupExpenseDetail {
       categoryName: e['category_name'] as String?,
       categoryIcon: e['category_icon'] as String?,
       notes: e['notes'] as String?,
-      receiptPath: e['receipt_path'] as String?,
+      receiptPaths: [
+        for (final x in (e['receipt_paths'] as List?) ?? [if (e['receipt_path'] != null) e['receipt_path']])
+          x as String,
+      ],
       me: j['me'] as String,
       isOwner: j['my_role'] == 'owner',
       splits: [for (final s in (j['splits'] as List)) SplitShare.fromJson(s as Map<String, dynamic>)],
@@ -493,7 +496,9 @@ class GroupExpenseDetail {
   final String? categoryName;
   final String? categoryIcon;
   final String? notes;
-  final String? receiptPath;
+  /// All receipts / proofs (up to 10), in the order they were added.
+  final List<String> receiptPaths;
+  String? get receiptPath => receiptPaths.isEmpty ? null : receiptPaths.first;
   final String me;
   final bool isOwner;
   final List<SplitShare> splits;
