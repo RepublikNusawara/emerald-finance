@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/finance/money.dart';
 import '../../../core/i18n/locale_controller.dart';
+import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_palette.dart';
 import '../../../core/theme/app_spacing.dart';
 import '../../../core/theme/app_typography.dart';
