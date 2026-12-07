@@ -443,6 +443,10 @@ class S {
   String get shareUnit => 'shares';
   String unitsAtAvg(String n, String unit, String avg) => '$n $unit · avg $avg';
   String get avgPriceShort => 'Average price per share';
+  String get byTotalCost => 'Total invested';
+  String get byAvgPrice => 'Average price';
+  String get totalCostLabel => 'Total invested';
+  String get totalCostHelp => 'All the money spent on this stock, incl. fees. The average price is calculated for you.';
   String get errHoldingAccount => 'This stock’s exchange does not match the account.';
   String maxAttachments(int n) => 'Up to $n files';
   String get addMore => 'Add more';
@@ -1559,6 +1563,10 @@ class SId extends S {
   @override String get shareUnit => 'lembar';
   @override String unitsAtAvg(String n, String unit, String avg) => '$n $unit · avg $avg';
   @override String get avgPriceShort => 'Harga rata-rata per lembar';
+  @override String get byTotalCost => 'Total modal';
+  @override String get byAvgPrice => 'Harga rata-rata';
+  @override String get totalCostLabel => 'Total modal';
+  @override String get totalCostHelp => 'Semua uang yang dikeluarkan untuk saham ini, termasuk fee. Harga rata-rata dihitung otomatis.';
   @override String get errHoldingAccount => 'Bursa saham ini tidak sama dengan bursa akun.';
   @override String maxAttachments(int n) => 'Maksimal $n file';
   @override String get addMore => 'Tambah lagi';

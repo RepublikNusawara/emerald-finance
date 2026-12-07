@@ -378,7 +378,11 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
   late final TextEditingController _code;
   late final TextEditingController _units;
   late final TextEditingController _avg;
+  late final TextEditingController _total;
   late final TextEditingController _notes;
+
+  /// Enter the total amount invested instead of the average price.
+  bool _byTotal = true;
   late StockExchange _exchange;
   String? _accountId;
   bool _saving = false;
@@ -397,7 +401,15 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
     _code = TextEditingController(text: h?.symbol ?? '');
     _units = TextEditingController(text: h == null ? '' : _num(h.units))..addListener(_refresh);
     _avg = TextEditingController(text: h == null ? '' : Money.toInput(h.avgPrice, h.currency))..addListener(_refresh);
+    _total = TextEditingController(text: h == null ? '' : Money.toInput(h.cost, h.currency))..addListener(_refresh);
     _notes = TextEditingController(text: h?.notes ?? '');
+  }
+
+  /// Average price with up to 2 decimals (a total rarely divides evenly).
+  String _fmtAvg(double v) {
+    final whole = Money.format(v, _cur);
+    if (v == v.roundToDouble() || _cur != 'IDR') return whole;
+    return '$whole (${v.toStringAsFixed(2)})';
   }
 
   static StockExchange? _exchangeFor(String? currency) {
@@ -411,7 +423,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
 
   @override
   void dispose() {
-    for (final c in [_code, _units, _avg, _notes]) {
+    for (final c in [_code, _units, _avg, _total, _notes]) {
       c.dispose();
     }
     super.dispose();
@@ -432,6 +444,15 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
   double? get _unitValue {
     final v = double.tryParse(_units.text.trim().replaceAll(',', '.'));
     return v == null || v <= 0 ? null : v;
+  }
+
+  /// Average price per share from the chosen input.
+  double? get _avgValue {
+    if (!_byTotal) return Money.parse(_avg.text, _cur);
+    final total = Money.parse(_total.text, _cur);
+    final units = _unitValue;
+    if (total == null || units == null) return null;
+    return total / (units * _exchange.lot);
   }
 
   void _setExchange(StockExchange e) => setState(() {
@@ -461,7 +482,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
         symbol: code,
         accountId: _accountId,
         shares: _unitValue! * _exchange.lot,
-        avgPrice: Money.parse(_avg.text, _cur)!,
+        avgPrice: _avgValue!,
         notes: _notes.text,
       );
       if (!mounted) return;
@@ -503,7 +524,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
     final s = context.s;
     final p = context.palette;
     final units = _unitValue;
-    final avg = Money.parse(_avg.text, _cur);
+    final avg = _avgValue;
     final cost = units == null || avg == null ? null : units * _exchange.lot * avg;
     final lockedExchange = _isEdit || StockExchange.parse(widget.account?.exchange) != null;
     final accounts = _accounts;
@@ -585,18 +606,50 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
                 validator: (_) => _unitValue == null ? s.vAmountInvalid : null,
               ),
               AppSpacing.gapLg,
-              TextFormField(
-                controller: _avg,
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: s.avgPrice, suffixText: _cur),
-                validator: (v) {
-                  final a = Money.parse(v ?? '', _cur);
-                  return a == null || a <= 0 ? s.vAmountInvalid : null;
-                },
+              SegmentedButton<bool>(
+                segments: [
+                  ButtonSegment(value: true, label: Text(s.byTotalCost)),
+                  ButtonSegment(value: false, label: Text(s.byAvgPrice)),
+                ],
+                selected: {_byTotal},
+                showSelectedIcon: false,
+                onSelectionChanged: (v) => setState(() => _byTotal = v.first),
               ),
-              if (cost != null) ...[
+              AppSpacing.gapMd,
+              if (_byTotal)
+                TextFormField(
+                  key: const ValueKey('total'),
+                  controller: _total,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: s.totalCostLabel,
+                    suffixText: _cur,
+                    helperText: s.totalCostHelp,
+                  ),
+                  validator: (v) {
+                    final a = Money.parse(v ?? '', _cur);
+                    return a == null || a <= 0 ? s.vAmountInvalid : null;
+                  },
+                )
+              else
+                TextFormField(
+                  key: const ValueKey('avg'),
+                  controller: _avg,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(labelText: s.avgPrice, suffixText: _cur),
+                  validator: (v) {
+                    final a = Money.parse(v ?? '', _cur);
+                    return a == null || a <= 0 ? s.vAmountInvalid : null;
+                  },
+                ),
+              if (cost != null && avg != null) ...[
                 AppSpacing.gapSm,
-                Text('${s.portfolioCost}: ${Money.format(cost, _cur)}', style: context.text.bodySmall),
+                Text(
+                  _byTotal
+                      ? '${s.avgPrice}: ${_fmtAvg(avg)}'
+                      : '${s.portfolioCost}: ${Money.format(cost, _cur)}',
+                  style: context.text.bodySmall,
+                ),
               ],
               AppSpacing.gapLg,
               TextFormField(
