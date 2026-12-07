@@ -103,38 +103,82 @@ abstract final class Money {
     return (v * factor).roundToDouble() / factor;
   }
 
-  /// Evaluates a plain add/subtract expression, e.g. "100.000 + 50.000 - 20.000".
-  /// A single number is just a one-term expression. Returns the signed total,
-  /// or null when nothing parseable is present. Does not enforce a positive
-  /// result — callers decide (see [parse]).
+  /// Evaluates a calculator expression with +, −, × and ÷, e.g.
+  /// "100.000 + 50.000 - 20.000", "50 x 3", "1.000 : 4", "100+50x2".
+  /// Multiply/divide bind tighter than add/subtract. "x"/"X"/"*" mean ×;
+  /// ":"/"/" mean ÷. A single number is a one-term expression. Returns the
+  /// signed total, or null when nothing parseable is present or on divide by
+  /// zero. Does not enforce a positive result — callers decide (see [parse]).
   static double? evaluate(String input, String currency) {
-    final text = input.trim();
-    if (text.isEmpty) return null;
-    double total = 0;
-    int sign = 1;
-    bool any = false;
+    // Normalise operator spellings to + - * /.
+    final norm = input
+        .trim()
+        .replaceAll('×', '*')
+        .replaceAll('÷', '/')
+        .replaceAll(RegExp(r'[xX]'), '*')
+        .replaceAll(':', '/');
+    if (norm.isEmpty) return null;
+
+    final nums = <double>[];
+    final ops = <String>[];
     final buf = StringBuffer();
+    int sign = 1;
+    bool haveDigits = false;
 
-    void flush() {
-      if (buf.isEmpty) return;
-      final t = _term(buf.toString(), currency);
-      buf.clear();
-      if (t != null) {
-        total += sign * t;
-        any = true;
-      }
-    }
-
-    for (final ch in text.split('')) {
-      if (ch == '+' || ch == '-') {
-        flush();
-        sign = ch == '-' ? -1 : 1;
+    for (final ch in norm.split('')) {
+      if (ch == '+' || ch == '-' || ch == '*' || ch == '/') {
+        if (!haveDigits) {
+          // Operand expected → treat as a unary sign (only − matters).
+          if (ch == '-') sign = -sign;
+          continue;
+        }
+        final v = _term(buf.toString(), currency);
+        if (v == null) return null;
+        nums.add(sign * v);
+        ops.add(ch);
+        buf.clear();
+        haveDigits = false;
+        sign = 1;
+      } else if (ch == ' ') {
+        continue;
       } else {
         buf.write(ch);
+        if (RegExp(r'\d').hasMatch(ch)) haveDigits = true;
       }
     }
-    flush();
-    if (!any) return null;
+    if (haveDigits) {
+      final v = _term(buf.toString(), currency);
+      if (v == null) return null;
+      nums.add(sign * v);
+    }
+    // Drop any trailing operators (expression still being typed).
+    while (ops.length >= nums.length && ops.isNotEmpty) {
+      ops.removeLast();
+    }
+    if (nums.isEmpty) return null;
+
+    // Pass 1: × and ÷ (left to right).
+    final vals = <double>[nums.first];
+    final addOps = <String>[];
+    for (var k = 0; k < ops.length; k++) {
+      final op = ops[k];
+      final n = nums[k + 1];
+      if (op == '*') {
+        vals[vals.length - 1] *= n;
+      } else if (op == '/') {
+        if (n == 0) return null;
+        vals[vals.length - 1] /= n;
+      } else {
+        addOps.add(op);
+        vals.add(n);
+      }
+    }
+    // Pass 2: + and − (numbers already carry their own sign).
+    var total = vals.first;
+    for (var j = 0; j < addOps.length; j++) {
+      total += (addOps[j] == '-' ? -vals[j + 1] : vals[j + 1]);
+    }
+
     final factor = decimalsFor(currency) == 0 ? 1 : 100;
     return (total * factor).roundToDouble() / factor;
   }

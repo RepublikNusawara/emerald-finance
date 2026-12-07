@@ -93,6 +93,12 @@ void main() {
     expect(Money.parse('100-100', 'IDR'), isNull); // zero not allowed
     expect(Money.parse('100-200', 'IDR'), isNull); // negative not allowed
     expect(Money.evaluate('100-250', 'IDR'), -150);
+    // Multiply and divide (x / : accepted), with precedence.
+    expect(Money.parse('50 x 3', 'IDR'), 150);
+    expect(Money.parse('1.000 : 4', 'IDR'), 250);
+    expect(Money.parse('100+50x2', 'IDR'), 200);
+    expect(Money.parse('100000 x 1.5', 'AUD'), 150000);
+    expect(Money.parse('100:0', 'IDR'), isNull); // divide by zero
     expect(Money.format(1250000, 'IDR'), 'Rp 1,250,000');
     expect(Money.format(1250.5, 'AUD'), r'A$1,250.50');
     expect(Money.format(-20, 'USD'), r'−$20.00');
