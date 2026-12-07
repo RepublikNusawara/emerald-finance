@@ -436,6 +436,8 @@ class S {
   String get stocksInAccount => 'Stocks in this account';
   String get cashLabel => 'Cash';
   String get totalStocks => 'Total stocks';
+  String get recordsOnly => 'Records only';
+  String get recordsOnlyNote => 'Transactions in this account are still recorded, but not counted in total balance, Home, reports and budgets.';
   String get stocksLabel => 'Stocks';
   String get noStocksInAccount => 'No stocks in this account yet.';
   String get accountLabel => 'Account';
@@ -1557,6 +1559,8 @@ class SId extends S {
   @override String get stocksInAccount => 'Saham di akun ini';
   @override String get cashLabel => 'Kas';
   @override String get totalStocks => 'Total saham';
+  @override String get recordsOnly => 'Hanya catatan';
+  @override String get recordsOnlyNote => 'Transaksi di akun ini tetap tercatat, tapi tidak dihitung di total saldo, Beranda, laporan, dan anggaran.';
   @override String get stocksLabel => 'Saham';
   @override String get noStocksInAccount => 'Belum ada saham di akun ini.';
   @override String get accountLabel => 'Akun';

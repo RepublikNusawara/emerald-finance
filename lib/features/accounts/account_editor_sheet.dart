@@ -38,6 +38,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
   late AccountType _type;
   late String _currency;
   String? _exchange;
+  late bool _recordsOnly;
   bool _saving = false;
   bool _deleting = false;
   bool _archiving = false;
@@ -52,6 +53,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     _name = TextEditingController(text: a?.name ?? '');
     _type = a?.type ?? AccountType.bank;
     _exchange = a?.exchange;
+    _recordsOnly = a?.excludeFromTotals ?? false;
     _currency = a?.currency ??
         ProfileController.instance.profile?.currency ??
         'USD';
@@ -86,6 +88,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
         currency: _currency,
         openingBalance: negative ? -value : value,
         exchange: _exchange,
+        excludeFromTotals: _recordsOnly,
       );
       FinanceEvents.instance.changed();
       if (!mounted) return;
@@ -280,6 +283,14 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                       ? s.investmentOpeningNote
                       : s.openingBalanceNote,
                   style: context.text.bodySmall,
+                ),
+                AppSpacing.gapLg,
+                SwitchListTile.adaptive(
+                  contentPadding: EdgeInsets.zero,
+                  value: _recordsOnly,
+                  onChanged: (v) => setState(() => _recordsOnly = v),
+                  title: Text(s.recordsOnly, style: context.text.titleSmall),
+                  subtitle: Text(s.recordsOnlyNote, style: context.text.bodySmall),
                 ),
                 if (_error != null) ...[
                   AppSpacing.gapLg,

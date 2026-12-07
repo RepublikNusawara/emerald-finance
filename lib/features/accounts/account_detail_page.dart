@@ -139,6 +139,10 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
               InlineMessage.info(s.archivedAccountNote),
               AppSpacing.gapLg,
             ],
+            if (a.excludeFromTotals) ...[
+              InlineMessage.info(s.recordsOnlyNote),
+              AppSpacing.gapLg,
+            ],
             AppCard(
               padding: const EdgeInsets.all(AppSpacing.xl),
               gradient: LinearGradient(

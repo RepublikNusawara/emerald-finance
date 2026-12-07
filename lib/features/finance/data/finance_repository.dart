@@ -78,9 +78,11 @@ abstract final class FinanceRepository {
     required String currency,
     required double openingBalance,
     String? exchange,
+    bool excludeFromTotals = false,
   }) =>
       _guard(() async {
         final data = {
+          'exclude_from_totals': excludeFromTotals,
           'name': name.trim(),
           'type': type.db,
           'currency': currency,

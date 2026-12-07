@@ -35,6 +35,7 @@ class Account {
     this.balance = 0,
     this.exchange,
     this.holdingsValue = 0,
+    this.excludeFromTotals = false,
   });
 
   final String id;
@@ -50,6 +51,9 @@ class Account {
 
   /// Stock exchange of an investment account: IDX, ASX or US.
   final String? exchange;
+
+  /// "Records only": transactions are kept but left out of all totals.
+  final bool excludeFromTotals;
 
   /// Market value of the stocks linked to this account.
   final double holdingsValue;
@@ -68,6 +72,7 @@ class Account {
         balance: balance ?? _num(j['opening_balance']),
         exchange: j['exchange'] as String?,
         holdingsValue: holdingsValue,
+        excludeFromTotals: j['exclude_from_totals'] == true,
       );
 }
 

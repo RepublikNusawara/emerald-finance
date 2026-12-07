@@ -31,7 +31,10 @@ class _AccountsPageState extends State<AccountsPage> {
         final s = context.s;
         final active = store.activeAccounts;
         final archived = store.accounts.where((a) => a.isArchived).toList();
-        final currencies = store.currencies;
+        final currencies = [
+          for (final c in store.currencies)
+            if (store.activeAccounts.any((a) => a.currency == c && !a.excludeFromTotals)) c,
+        ];
 
         return PageScaffold(
           title: s.accounts,
@@ -73,9 +76,11 @@ class _AccountsPageState extends State<AccountsPage> {
                     for (final c in currencies)
                       _CurrencyTotal(
                         currency: c,
-                        count: active.where((a) => a.currency == c).length,
+                        count: active
+                            .where((a) => a.currency == c && !a.excludeFromTotals)
+                            .length,
                         total: active
-                            .where((a) => a.currency == c)
+                            .where((a) => a.currency == c && !a.excludeFromTotals)
                             .fold(0.0, (t, a) => t + a.balance),
                       ),
                   ],
@@ -153,6 +158,7 @@ class _AccountTile extends StatelessWidget {
       color: a.isArchived ? p.textTertiary : null,
       title: a.name,
       subtitle: '${FinanceVisuals.accountTypeName(s, a.type)} · ${a.currency}'
+          '${a.excludeFromTotals ? ' · ${s.recordsOnly}' : ''}'
           '${a.isArchived ? ' · ${s.archived}' : ''}',
       trailing: Text(
         Money.format(a.balance, a.currency),
