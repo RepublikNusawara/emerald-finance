@@ -233,6 +233,7 @@ class _RecurringEditorPageState extends State<RecurringEditorPage> {
                         focusedErrorBorder: InputBorder.none,
                       ),
                     ),
+                    OperatorRow(controller: _amount, enabled: _editable),
                     Text(s.currencyIs(_currency), style: context.text.bodySmall),
                     if (_r.lastRunDate != null) ...[
                       AppSpacing.gapXs,

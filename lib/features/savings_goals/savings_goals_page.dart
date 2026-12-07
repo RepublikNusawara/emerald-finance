@@ -332,6 +332,7 @@ class _GoalEditorPageState extends State<GoalEditorPage> {
                   return a == null || a <= 0 ? s.vAmountInvalid : null;
                 },
               ),
+              OperatorRow(controller: _target),
               if (!_isEdit) ...[
                 AppSpacing.gapLg,
                 TextFormField(
@@ -344,6 +345,7 @@ class _GoalEditorPageState extends State<GoalEditorPage> {
                     return a == null || a < 0 ? s.vAmountInvalid : null;
                   },
                 ),
+                OperatorRow(controller: _initial),
               ],
               AppSpacing.gapLg,
               MenuGroup(children: [

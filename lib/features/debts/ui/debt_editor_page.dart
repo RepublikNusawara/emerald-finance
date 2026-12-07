@@ -261,6 +261,7 @@ class _DebtEditorPageState extends State<DebtEditorPage> {
                         focusedErrorBorder: InputBorder.none,
                       ),
                     ),
+                    OperatorRow(controller: _amount),
                   ],
                 ),
               ),

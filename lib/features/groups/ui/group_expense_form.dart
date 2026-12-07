@@ -81,6 +81,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
   final Set<String> _exactManual = {};
   final Map<String, TextEditingController> _percent = {};
   final Map<String, TextEditingController> _shares = {};
+  TextEditingController? _active; // last-focused split field (for the operator bar)
   late List<String> _keptReceipts = [...?widget.existing?.receiptPaths];
   List<PickedAttachment> _newReceipts = [];
   bool _saving = false;
@@ -376,6 +377,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                       ),
                     ),
                     Text('${_g.name} · ${s.currencyIs(_cur)}', style: context.text.bodySmall),
+                    OperatorRow(controller: _amount),
                   ],
                 ),
               ),
@@ -458,6 +460,10 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                   ],
                 ),
               ),
+              if (_method == SplitMethod.exact ||
+                  _method == SplitMethod.percent ||
+                  _method == SplitMethod.shares)
+                OperatorRow(targetOf: () => _active),
               if (splitError != null) ...[
                 AppSpacing.gapSm,
                 InlineMessage.error(splitError),
@@ -561,6 +567,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
       TextField(
         controller: c,
         onChanged: onChanged,
+        onTap: () => _active = c,
         style: muted ? TextStyle(color: context.palette.textSecondary) : null,
         textAlign: TextAlign.end,
         keyboardType: const TextInputType.numberWithOptions(decimal: true),

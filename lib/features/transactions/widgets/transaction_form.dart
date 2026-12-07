@@ -521,6 +521,7 @@ class _TransactionFormState extends State<TransactionForm> {
                         focusedErrorBorder: InputBorder.none,
                       ),
                     ),
+                    OperatorRow(controller: _amount),
                     Text(
                       _account == null
                           ? s.selectAccountForCurrency

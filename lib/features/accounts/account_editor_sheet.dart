@@ -376,6 +376,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                       return a == null || a <= 0 ? s.vAmountInvalid : null;
                     },
                   ),
+                  OperatorRow(controller: _goldCost),
                   AppSpacing.gapXs,
                   Text(s.goldSpotNote, style: context.text.bodySmall),
                 ] else ...[
@@ -396,6 +397,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                         : null;
                   },
                 ),
+                OperatorRow(controller: _opening),
                 AppSpacing.gapXs,
                 Text(
                   _type == AccountType.investment && _exchange != null

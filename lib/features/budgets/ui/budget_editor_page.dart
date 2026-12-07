@@ -178,6 +178,7 @@ class _BudgetEditorPageState extends State<BudgetEditorPage> {
                         focusedErrorBorder: InputBorder.none,
                       ),
                     ),
+                    OperatorRow(controller: _amount),
                     Text(BudgetVisuals.recurrenceName(s, _recurrence), style: context.text.bodySmall),
                   ],
                 ),

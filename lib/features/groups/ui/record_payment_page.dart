@@ -274,6 +274,7 @@ class _RecordPaymentPageState extends State<RecordPaymentPage> {
                         focusedErrorBorder: InputBorder.none,
                       ),
                     ),
+                    OperatorRow(controller: _amount),
                     Text(
                       max > 0 ? s.outstandingUpTo(Money.format(max, _cur)) : s.errNothingToSettle,
                       style: context.text.bodySmall,

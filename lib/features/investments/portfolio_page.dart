@@ -720,6 +720,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
                     return a == null || a <= 0 ? s.vAmountInvalid : null;
                   },
                 ),
+              OperatorRow(targetOf: () => _byTotal ? _total : _avg),
               if (cost != null && avg != null) ...[
                 AppSpacing.gapSm,
                 Text(

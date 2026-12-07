@@ -159,6 +159,7 @@ class _SubscriptionEditorPageState extends State<SubscriptionEditorPage> {
                 decoration: InputDecoration(labelText: s.amount, suffixText: _currency),
                 validator: (v) => Money.parse(v ?? '', _currency) == null ? s.vAmountInvalid : null,
               ),
+              OperatorRow(controller: _amount),
               AppSpacing.gapLg,
               Text(s.billingFrequency, style: context.text.labelMedium),
               AppSpacing.gapSm,
