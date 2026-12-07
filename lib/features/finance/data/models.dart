@@ -33,6 +33,8 @@ class Account {
     required this.openingBalance,
     required this.isArchived,
     this.balance = 0,
+    this.exchange,
+    this.holdingsValue = 0,
   });
 
   final String id;
@@ -42,10 +44,20 @@ class Account {
   final double openingBalance;
   final bool isArchived;
 
-  /// Current balance (opening + income − expense ± transfers).
+  /// Current balance (opening + income − expense ± transfers), plus the
+  /// market value of linked stocks for investment accounts.
   final double balance;
 
-  factory Account.fromJson(Map<String, dynamic> j, {double? balance}) =>
+  /// Stock exchange of an investment account: IDX, ASX or US.
+  final String? exchange;
+
+  /// Market value of the stocks linked to this account.
+  final double holdingsValue;
+
+  /// Cash part of the balance (without stocks).
+  double get cashBalance => balance - holdingsValue;
+
+  factory Account.fromJson(Map<String, dynamic> j, {double? balance, double holdingsValue = 0}) =>
       Account(
         id: j['id'] as String,
         name: j['name'] as String,
@@ -54,6 +66,8 @@ class Account {
         openingBalance: _num(j['opening_balance']),
         isArchived: j['is_archived'] == true,
         balance: balance ?? _num(j['opening_balance']),
+        exchange: j['exchange'] as String?,
+        holdingsValue: holdingsValue,
       );
 }
 

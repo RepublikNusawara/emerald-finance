@@ -14,6 +14,7 @@ import '../finance/data/finance_store.dart';
 import '../finance/data/models.dart';
 import '../finance/ui/finance_visuals.dart';
 import '../finance/ui/transaction_tile.dart';
+import '../investments/portfolio_page.dart';
 import '../transactions/widgets/transaction_form.dart';
 import 'account_editor_sheet.dart';
 
@@ -175,8 +176,11 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                   ),
                   AppSpacing.gapXs,
                   Text(
-                    s.openingBalanceIs(
-                        Money.format(a.openingBalance, a.currency)),
+                    a.type == AccountType.investment && a.holdingsValue != 0
+                        ? '${s.stocksLabel} ${Money.format(a.holdingsValue, a.currency)} · '
+                            '${s.cashLabel} ${Money.format(a.cashBalance, a.currency)}'
+                        : s.openingBalanceIs(
+                            Money.format(a.openingBalance, a.currency)),
                     style: context.text.bodySmall
                         ?.copyWith(color: AppColors.white.faded(0.65)),
                   ),
@@ -215,6 +219,10 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                   ),
                 ],
               ),
+            ],
+            if (a.type == AccountType.investment) ...[
+              AppSpacing.gapXl,
+              AccountHoldingsSection(key: ValueKey('h-${a.id}'), account: a),
             ],
             AppSpacing.gapXl,
             SectionHeader(title: s.accountTransactions),

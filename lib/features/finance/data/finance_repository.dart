@@ -50,15 +50,21 @@ abstract final class FinanceRepository {
   // ---------------------------------------------------------------- Accounts
   static Future<List<Account>> accounts() => _guard(() async {
         final rows = await _db.from('accounts').select().order('created_at');
-        final balances =
-            await _db.from('account_balances').select('account_id, balance');
+        final balances = await _db
+            .from('account_balances')
+            .select('account_id, balance, holdings_value');
         final map = {
           for (final b in balances)
-            b['account_id'] as String: (b['balance'] as num).toDouble(),
+            b['account_id'] as String: (
+              (b['balance'] as num).toDouble(),
+              ((b['holdings_value'] as num?) ?? 0).toDouble(),
+            ),
         };
         return [
           for (final r in rows)
-            Account.fromJson(r, balance: map[r['id'] as String]),
+            Account.fromJson(r,
+                balance: map[r['id'] as String]?.$1,
+                holdingsValue: map[r['id'] as String]?.$2 ?? 0),
         ];
       });
 
@@ -71,12 +77,14 @@ abstract final class FinanceRepository {
     required AccountType type,
     required String currency,
     required double openingBalance,
+    String? exchange,
   }) =>
       _guard(() async {
         final data = {
           'name': name.trim(),
           'type': type.db,
           'currency': currency,
+          'exchange': type == AccountType.investment ? exchange : null,
           'opening_balance': Money.toDb(openingBalance, currency),
         };
         if (id == null) {

@@ -9,10 +9,13 @@ import '../../core/theme/app_typography.dart';
 import '../../core/utils/date_labels.dart';
 import '../../shared/widgets/widgets.dart';
 import '../finance/data/finance_events.dart';
+import '../finance/data/finance_store.dart';
+import '../finance/data/models.dart';
 import 'data/investment_repository.dart';
 
 String _pct(double v) => '${v >= 0 ? '+' : ''}${v.toStringAsFixed(2)}%';
 String _signed(double v, String cur) => '${v >= 0 ? '+' : '−'}${Money.format(v.abs(), cur)}';
+String _num(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 String _time(DateTime t, S s) {
   final hm = '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
   final now = DateTime.now();
@@ -20,7 +23,54 @@ String _time(DateTime t, S s) {
   return today ? hm : '${DateLabels.short(t, s)} $hm';
 }
 
-/// Stock portfolio (IDX): holdings valued at delayed market prices.
+/// Loads a portfolio (all holdings, or one account's) and keeps it fresh.
+mixin _PortfolioLoader<T extends StatefulWidget> on State<T> {
+  Portfolio? portfolio;
+  String? error;
+  bool loading = true;
+  bool refreshing = false;
+
+  String? get accountId => null;
+
+  @override
+  void initState() {
+    super.initState();
+    FinanceEvents.instance.addListener(_reload);
+    load();
+  }
+
+  @override
+  void dispose() {
+    FinanceEvents.instance.removeListener(_reload);
+    super.dispose();
+  }
+
+  void _reload() => load(refresh: false);
+
+  Future<void> load({bool refresh = true, bool force = false}) async {
+    if (force) setState(() => refreshing = true);
+    try {
+      final p = await InvestmentRepository.load(refresh: refresh, force: force, accountId: accountId);
+      if (mounted) {
+        setState(() {
+          portfolio = p;
+          error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => error = '$e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          loading = false;
+          refreshing = false;
+        });
+      }
+    }
+  }
+}
+
+/// Stock portfolio across all exchanges and accounts.
 class PortfolioPage extends StatefulWidget {
   const PortfolioPage({super.key});
 
@@ -28,61 +78,18 @@ class PortfolioPage extends StatefulWidget {
   State<PortfolioPage> createState() => _PortfolioPageState();
 }
 
-class _PortfolioPageState extends State<PortfolioPage> {
-  final _events = FinanceEvents.instance;
-  Portfolio? _p;
-  String? _error;
-  bool _loading = true;
-  bool _refreshing = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _events.addListener(_reload);
-    _load();
-  }
-
-  @override
-  void dispose() {
-    _events.removeListener(_reload);
-    super.dispose();
-  }
-
-  void _reload() => _load(refresh: false);
-
-  Future<void> _load({bool refresh = true, bool force = false}) async {
-    if (force) setState(() => _refreshing = true);
-    try {
-      final p = await InvestmentRepository.load(refresh: refresh, force: force);
-      if (mounted) {
-        setState(() {
-          _p = p;
-          _error = null;
-        });
-      }
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _loading = false;
-          _refreshing = false;
-        });
-      }
-    }
-  }
-
+class _PortfolioPageState extends State<PortfolioPage> with _PortfolioLoader<PortfolioPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final p = _p;
+    final p = portfolio;
     return PageScaffold(
       title: s.portfolio,
       actions: [
         IconButton(
           tooltip: s.refreshPrices,
-          onPressed: _refreshing || p == null ? null : () => _load(force: true),
-          icon: _refreshing
+          onPressed: refreshing || p == null ? null : () => load(force: true),
+          icon: refreshing
               ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
               : const Icon(Icons.refresh_rounded),
         ),
@@ -97,7 +104,7 @@ class _PortfolioPageState extends State<PortfolioPage> {
       ),
       children: [
         if (p == null)
-          AsyncStateView(loading: _loading, error: _error, onRetry: _load)
+          AsyncStateView(loading: loading, error: error, onRetry: load)
         else if (p.holdings.isEmpty)
           AppCard(
             child: PlaceholderState(
@@ -108,8 +115,10 @@ class _PortfolioPageState extends State<PortfolioPage> {
             ),
           )
         else ...[
-          _Summary(portfolio: p),
-          AppSpacing.gapSm,
+          for (final cur in p.currencies) ...[
+            PortfolioSummary(portfolio: p, currency: cur),
+            AppSpacing.gapSm,
+          ],
           if (p.priceError != null) ...[
             InlineMessage.error(s.pricesRefreshFailed),
             AppSpacing.gapSm,
@@ -121,7 +130,11 @@ class _PortfolioPageState extends State<PortfolioPage> {
             ),
           AppSpacing.gapLg,
           for (final h in p.holdings) ...[
-            _HoldingCard(holding: h, onTap: () => HoldingEditorPage.open(context, holding: h)),
+            HoldingCard(
+              holding: h,
+              showAccount: true,
+              onTap: () => HoldingEditorPage.open(context, holding: h),
+            ),
             AppSpacing.gapSm,
           ],
           AppSpacing.gapSm,
@@ -132,27 +145,104 @@ class _PortfolioPageState extends State<PortfolioPage> {
   }
 }
 
-class _Summary extends StatelessWidget {
-  const _Summary({required this.portfolio});
+/// Stocks of one investment account, shown on the account page.
+class AccountHoldingsSection extends StatefulWidget {
+  const AccountHoldingsSection({super.key, required this.account});
+
+  final Account account;
+
+  @override
+  State<AccountHoldingsSection> createState() => _AccountHoldingsSectionState();
+}
+
+class _AccountHoldingsSectionState extends State<AccountHoldingsSection>
+    with _PortfolioLoader<AccountHoldingsSection> {
+  @override
+  String? get accountId => widget.account.id;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final a = widget.account;
+    final p = portfolio;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionHeader(
+          title: s.stocksInAccount,
+          actionLabel: s.addStock,
+          onAction: a.isArchived ? null : () => HoldingEditorPage.open(context, account: a),
+        ),
+        if (p == null)
+          AsyncStateView(loading: loading, error: error, onRetry: load)
+        else ...[
+          AppCard(
+            child: Row(
+              children: [
+                Expanded(child: _kv(context, s.stocksLabel, Money.format(a.holdingsValue, a.currency))),
+                Expanded(child: _kv(context, s.cashLabel, Money.format(a.cashBalance, a.currency))),
+                if (p.holdings.isNotEmpty)
+                  Expanded(
+                    child: _kv(
+                      context,
+                      s.portfolioGain,
+                      _pct(p.gainPct(a.currency)),
+                      color: p.gain(a.currency) >= 0 ? context.palette.income : context.palette.expense,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          AppSpacing.gapSm,
+          if (p.holdings.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.xs),
+              child: Text(s.noStocksInAccount, style: context.text.bodySmall),
+            )
+          else ...[
+            for (final h in p.holdings) ...[
+              HoldingCard(holding: h, onTap: () => HoldingEditorPage.open(context, holding: h)),
+              AppSpacing.gapSm,
+            ],
+            if (p.updatedAt != null)
+              Text(s.pricesDelayed(_time(p.updatedAt!, s)), style: context.text.bodySmall),
+          ],
+        ],
+      ],
+    );
+  }
+
+  Widget _kv(BuildContext context, String k, String v, {Color? color}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(k, style: context.text.bodySmall),
+          Text(v, style: context.text.titleSmall?.copyWith(color: color)),
+        ],
+      );
+}
+
+class PortfolioSummary extends StatelessWidget {
+  const PortfolioSummary({super.key, required this.portfolio, required this.currency});
 
   final Portfolio portfolio;
+  final String currency;
 
   @override
   Widget build(BuildContext context) {
     final s = context.s;
     final pal = context.palette;
     final p = portfolio;
-    const cur = 'IDR';
-    final gainColor = p.gain >= 0 ? pal.income : pal.expense;
-    final dayColor = p.dayGain >= 0 ? pal.income : pal.expense;
+    final cur = currency;
+    final gainColor = p.gain(cur) >= 0 ? pal.income : pal.expense;
+    final dayColor = p.dayGain(cur) >= 0 ? pal.income : pal.expense;
     return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(s.portfolioValue, style: context.text.bodySmall),
-          Text(Money.format(p.value, cur), style: AppTypography.amount(size: 26)),
+          Text('${s.portfolioValue} · $cur', style: context.text.bodySmall),
+          Text(Money.format(p.value(cur), cur), style: AppTypography.amount(size: 26)),
           AppSpacing.gapXs,
-          Text('${_signed(p.gain, cur)} (${_pct(p.gainPct)})',
+          Text('${_signed(p.gain(cur), cur)} (${_pct(p.gainPct(cur))})',
               style: context.text.titleSmall?.copyWith(color: gainColor, fontWeight: FontWeight.w700)),
           AppSpacing.gapMd,
           Row(
@@ -162,7 +252,7 @@ class _Summary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(s.portfolioCost, style: context.text.bodySmall),
-                    Text(Money.format(p.cost, cur), style: context.text.titleSmall),
+                    Text(Money.format(p.cost(cur), cur), style: context.text.titleSmall),
                   ],
                 ),
               ),
@@ -171,7 +261,7 @@ class _Summary extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(s.todayChange, style: context.text.bodySmall),
-                    Text(_signed(p.dayGain, cur), style: context.text.titleSmall?.copyWith(color: dayColor)),
+                    Text(_signed(p.dayGain(cur), cur), style: context.text.titleSmall?.copyWith(color: dayColor)),
                   ],
                 ),
               ),
@@ -183,11 +273,12 @@ class _Summary extends StatelessWidget {
   }
 }
 
-class _HoldingCard extends StatelessWidget {
-  const _HoldingCard({required this.holding, this.onTap});
+class HoldingCard extends StatelessWidget {
+  const HoldingCard({super.key, required this.holding, this.onTap, this.showAccount = false});
 
   final Holding holding;
   final VoidCallback? onTap;
+  final bool showAccount;
 
   @override
   Widget build(BuildContext context) {
@@ -198,6 +289,11 @@ class _HoldingCard extends StatelessWidget {
     final cur = h.currency;
     final gainColor = h.gain >= 0 ? pal.income : pal.expense;
     final dayPct = q?.dayChangePct;
+    final account = showAccount ? FinanceStore.instance.account(h.accountId)?.name : null;
+    final sub = [
+      s.exchangeName(h.exchange.db),
+      if (account != null) account,
+    ].join(' · ');
     return AppCard(
       onTap: onTap,
       child: Column(
@@ -212,8 +308,9 @@ class _HoldingCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(h.symbol, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(q?.name ?? sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                     if (q?.name != null)
-                      Text(q!.name!, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
@@ -232,7 +329,8 @@ class _HoldingCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  s.lotsAtAvg(_lots(h.lots), Money.format(h.avgPrice, cur)),
+                  s.unitsAtAvg(_num(h.units), h.exchange.usesLots ? s.lotUnit : s.shareUnit,
+                      Money.format(h.avgPrice, cur)),
                   style: context.text.bodySmall,
                 ),
               ),
@@ -256,18 +354,20 @@ class _HoldingCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _lots(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
 }
 
-/// Add or edit one stock (code, lots, average price per share).
+/// Add or edit one stock: exchange, account, code, amount and average price.
 class HoldingEditorPage extends StatefulWidget {
-  const HoldingEditorPage({super.key, this.holding});
+  const HoldingEditorPage({super.key, this.holding, this.account});
 
   final Holding? holding;
 
-  static Future<void> open(BuildContext context, {Holding? holding}) => Navigator.of(context, rootNavigator: true)
-      .push(MaterialPageRoute<void>(builder: (_) => HoldingEditorPage(holding: holding)));
+  /// Pre-selected investment account (when opened from its page).
+  final Account? account;
+
+  static Future<void> open(BuildContext context, {Holding? holding, Account? account}) =>
+      Navigator.of(context, rootNavigator: true)
+          .push(MaterialPageRoute<void>(builder: (_) => HoldingEditorPage(holding: holding, account: account)));
 
   @override
   State<HoldingEditorPage> createState() => _HoldingEditorPageState();
@@ -276,9 +376,11 @@ class HoldingEditorPage extends StatefulWidget {
 class _HoldingEditorPageState extends State<HoldingEditorPage> {
   final _form = GlobalKey<FormState>();
   late final TextEditingController _code;
-  late final TextEditingController _lots;
+  late final TextEditingController _units;
   late final TextEditingController _avg;
   late final TextEditingController _notes;
+  late StockExchange _exchange;
+  String? _accountId;
   bool _saving = false;
   bool _deleting = false;
   String? _error;
@@ -289,26 +391,53 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
   void initState() {
     super.initState();
     final h = widget.holding;
+    final a = widget.account;
+    _exchange = h?.exchange ?? StockExchange.parse(a?.exchange) ?? _exchangeFor(a?.currency) ?? StockExchange.idx;
+    _accountId = h?.accountId ?? a?.id;
     _code = TextEditingController(text: h?.symbol ?? '');
-    _lots = TextEditingController(text: h == null ? '' : _HoldingCard._lots(h.lots))..addListener(_refresh);
-    _avg = TextEditingController(text: h == null ? '' : Money.toInput(h.avgPrice, 'IDR'))..addListener(_refresh);
+    _units = TextEditingController(text: h == null ? '' : _num(h.units))..addListener(_refresh);
+    _avg = TextEditingController(text: h == null ? '' : Money.toInput(h.avgPrice, h.currency))..addListener(_refresh);
     _notes = TextEditingController(text: h?.notes ?? '');
+  }
+
+  static StockExchange? _exchangeFor(String? currency) {
+    for (final e in StockExchange.values) {
+      if (e.currency == currency) return e;
+    }
+    return null;
   }
 
   void _refresh() => setState(() {});
 
   @override
   void dispose() {
-    for (final c in [_code, _lots, _avg, _notes]) {
+    for (final c in [_code, _units, _avg, _notes]) {
       c.dispose();
     }
     super.dispose();
   }
 
-  double? get _lotValue {
-    final v = double.tryParse(_lots.text.trim().replaceAll(',', '.'));
+  String get _cur => _exchange.currency;
+
+  /// Investment accounts that can hold stocks of the chosen exchange.
+  List<Account> get _accounts => [
+        for (final a in FinanceStore.instance.accounts)
+          if (a.type == AccountType.investment &&
+              (!a.isArchived || a.id == _accountId) &&
+              a.currency == _cur &&
+              (a.exchange == null || a.exchange == _exchange.db))
+            a,
+      ];
+
+  double? get _unitValue {
+    final v = double.tryParse(_units.text.trim().replaceAll(',', '.'));
     return v == null || v <= 0 ? null : v;
   }
+
+  void _setExchange(StockExchange e) => setState(() {
+        _exchange = e;
+        if (!_accounts.any((a) => a.id == _accountId)) _accountId = null;
+      });
 
   Future<void> _save() async {
     final s = context.s;
@@ -320,17 +449,19 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
     try {
       final code = _code.text.trim().toUpperCase();
       if (!_isEdit) {
-        final q = await InvestmentRepository.lookup(code);
+        final q = await InvestmentRepository.lookup(_exchange, code);
         if (q == null) {
-          setState(() => _error = s.stockNotFound(code));
+          setState(() => _error = s.stockNotFound(code, s.exchangeName(_exchange.db)));
           return;
         }
       }
       await InvestmentRepository.save(
         id: widget.holding?.id,
+        exchange: _exchange,
         symbol: code,
-        shares: (_lotValue! * kIdxLot).roundToDouble(),
-        avgPrice: Money.parse(_avg.text, 'IDR')!,
+        accountId: _accountId,
+        shares: _unitValue! * _exchange.lot,
+        avgPrice: Money.parse(_avg.text, _cur)!,
         notes: _notes.text,
       );
       if (!mounted) return;
@@ -370,9 +501,12 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
   @override
   Widget build(BuildContext context) {
     final s = context.s;
-    final lots = _lotValue;
-    final avg = Money.parse(_avg.text, 'IDR');
-    final cost = lots == null || avg == null ? null : lots * kIdxLot * avg;
+    final p = context.palette;
+    final units = _unitValue;
+    final avg = Money.parse(_avg.text, _cur);
+    final cost = units == null || avg == null ? null : units * _exchange.lot * avg;
+    final lockedExchange = _isEdit || StockExchange.parse(widget.account?.exchange) != null;
+    final accounts = _accounts;
     return PageScaffold(
       title: _isEdit ? s.editStock : s.addStock,
       actions: [
@@ -380,7 +514,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
           IconButton(
             tooltip: s.delete,
             onPressed: _deleting ? null : _delete,
-            icon: Icon(Icons.delete_outline_rounded, color: context.palette.expense),
+            icon: Icon(Icons.delete_outline_rounded, color: p.expense),
           ),
       ],
       bottom: LoadingButton(label: s.save, loading: _saving, onPressed: _save),
@@ -390,6 +524,35 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              Text(s.exchangeLabel, style: context.text.labelMedium),
+              AppSpacing.gapSm,
+              Wrap(
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  for (final e in StockExchange.values)
+                    if (!lockedExchange || e == _exchange)
+                      ChoiceChip(
+                        label: Text(s.exchangeName(e.db)),
+                        selected: _exchange == e,
+                        showCheckmark: false,
+                        onSelected: lockedExchange ? null : (_) => _setExchange(e),
+                        shape: StadiumBorder(side: BorderSide(color: p.border)),
+                      ),
+                ],
+              ),
+              AppSpacing.gapLg,
+              SelectField<String>(
+                key: ValueKey('acc-${_exchange.db}-$_accountId'),
+                label: s.accountLabel,
+                initialValue: _accountId ?? '',
+                options: [
+                  SelectOption(value: '', label: s.noAccount),
+                  for (final a in accounts) SelectOption(value: a.id, label: a.name),
+                ],
+                onChanged: (v) => setState(() => _accountId = v.isEmpty ? null : v),
+              ),
+              AppSpacing.gapLg,
               TextFormField(
                 controller: _code,
                 enabled: !_isEdit,
@@ -397,41 +560,43 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
                 maxLength: 12,
                 decoration: InputDecoration(
                   labelText: s.stockCode,
-                  hintText: s.stockCodeHint,
+                  hintText: s.stockCodeHintFor(_exchange.db),
                   prefixIcon: const Icon(Icons.tag_rounded),
-                  suffixText: 'IDX',
+                  suffixText: _exchange.db,
                 ),
                 validator: (v) {
                   final t = (v ?? '').trim().toUpperCase();
                   if (t.isEmpty) return s.isRequired(s.stockCode);
-                  if (!RegExp(r'^[A-Z0-9]{1,12}$').hasMatch(t)) return s.stockCodeInvalid;
+                  if (!RegExp(r'^[A-Z0-9][A-Z0-9.\-]{0,11}$').hasMatch(t)) return s.stockCodeInvalid;
                   return null;
                 },
               ),
               AppSpacing.gapMd,
               TextFormField(
-                controller: _lots,
+                controller: _units,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: s.lotsLabel,
-                  suffixText: s.lotUnit,
-                  helperText: lots == null ? s.lotHelp : s.sharesCount((lots * kIdxLot).round()),
+                  labelText: _exchange.usesLots ? s.lotsLabel : s.sharesLabel,
+                  suffixText: _exchange.usesLots ? s.lotUnit : s.shareUnit,
+                  helperText: !_exchange.usesLots
+                      ? null
+                      : (units == null ? s.lotHelp : s.sharesCount((units * _exchange.lot).round())),
                 ),
-                validator: (_) => _lotValue == null ? s.vAmountInvalid : null,
+                validator: (_) => _unitValue == null ? s.vAmountInvalid : null,
               ),
               AppSpacing.gapLg,
               TextFormField(
                 controller: _avg,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: s.avgPrice, prefixText: 'Rp '),
+                decoration: InputDecoration(labelText: s.avgPrice, suffixText: _cur),
                 validator: (v) {
-                  final a = Money.parse(v ?? '', 'IDR');
+                  final a = Money.parse(v ?? '', _cur);
                   return a == null || a <= 0 ? s.vAmountInvalid : null;
                 },
               ),
               if (cost != null) ...[
                 AppSpacing.gapSm,
-                Text('${s.portfolioCost}: ${Money.format(cost, 'IDR')}', style: context.text.bodySmall),
+                Text('${s.portfolioCost}: ${Money.format(cost, _cur)}', style: context.text.bodySmall),
               ],
               AppSpacing.gapLg,
               TextFormField(

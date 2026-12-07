@@ -10,6 +10,37 @@ double? _nn(Object? v) => v == null ? null : _n(v);
 /// Shares per lot on the Indonesia Stock Exchange.
 const kIdxLot = 100;
 
+/// Stock exchanges with automatic prices.
+enum StockExchange {
+  idx('IDX', 'IDR', 100),
+  asx('ASX', 'AUD', 1),
+  us('US', 'USD', 1);
+
+  const StockExchange(this.db, this.currency, this.lot);
+
+  final String db;
+  final String currency;
+
+  /// Shares per trading unit (IDX trades in lots of 100).
+  final int lot;
+
+  bool get usesLots => lot > 1;
+
+  static StockExchange? parse(String? v) => switch (v) {
+        'IDX' => StockExchange.idx,
+        'ASX' => StockExchange.asx,
+        'US' => StockExchange.us,
+        _ => null,
+      };
+
+  /// Symbol used by the price provider (and as key of stock_quotes).
+  String quoteSymbol(String code) => switch (this) {
+        StockExchange.idx => '$code.JK',
+        StockExchange.asx => '$code.AX',
+        StockExchange.us => code.replaceAll('.', '-'),
+      };
+}
+
 /// Delayed market price of one stock.
 class StockQuote {
   const StockQuote({
@@ -22,7 +53,7 @@ class StockQuote {
   });
 
   factory StockQuote.fromJson(Map<String, dynamic> j) => StockQuote(
-        code: (j['symbol'] as String).replaceAll('.JK', ''),
+        code: j['symbol'] as String,
         price: _n(j['price']),
         prevClose: _nn(j['prev_close']),
         name: j['name'] as String?,
@@ -30,6 +61,7 @@ class StockQuote {
         fetchedAt: DateTime.parse(j['fetched_at'] as String).toLocal(),
       );
 
+  /// Provider symbol, e.g. BBCA.JK.
   final String code;
   final double price;
   final double? prevClose;
@@ -46,7 +78,9 @@ class StockQuote {
 class Holding {
   const Holding({
     required this.id,
+    required this.exchange,
     required this.symbol,
+    this.accountId,
     required this.shares,
     required this.avgPrice,
     required this.currency,
@@ -56,7 +90,9 @@ class Holding {
 
   factory Holding.fromJson(Map<String, dynamic> j, {StockQuote? quote}) => Holding(
         id: j['id'] as String,
+        exchange: StockExchange.parse(j['exchange'] as String?) ?? StockExchange.idx,
         symbol: j['symbol'] as String,
+        accountId: j['account_id'] as String?,
         shares: _n(j['shares']),
         avgPrice: _n(j['avg_price']),
         currency: (j['currency'] as String?) ?? 'IDR',
@@ -65,14 +101,19 @@ class Holding {
       );
 
   final String id;
+  final StockExchange exchange;
   final String symbol;
+  final String? accountId;
   final double shares;
   final double avgPrice;
   final String currency;
   final String? notes;
   final StockQuote? quote;
 
-  double get lots => shares / kIdxLot;
+  String get quoteSymbol => exchange.quoteSymbol(symbol);
+
+  /// Lots on IDX, shares elsewhere.
+  double get units => shares / exchange.lot;
   double get cost => shares * avgPrice;
 
   /// Market value; falls back to cost while no price is known.
@@ -93,11 +134,18 @@ class Portfolio {
   /// Set when prices could not be refreshed (last known prices are shown).
   final String? priceError;
 
-  double get cost => holdings.fold(0, (a, h) => a + h.cost);
-  double get value => holdings.fold(0, (a, h) => a + h.value);
-  double get gain => value - cost;
-  double get gainPct => cost == 0 ? 0 : gain / cost * 100;
-  double get dayGain => holdings.fold(0, (a, h) => a + (h.dayGain ?? 0));
+  /// Currencies present, in a stable order (IDR, AUD, USD).
+  List<String> get currencies => [
+        for (final e in StockExchange.values)
+          if (holdings.any((h) => h.currency == e.currency)) e.currency,
+      ];
+
+  Iterable<Holding> _in(String cur) => holdings.where((h) => h.currency == cur);
+  double cost(String cur) => _in(cur).fold(0, (a, h) => a + h.cost);
+  double value(String cur) => _in(cur).fold(0, (a, h) => a + h.value);
+  double gain(String cur) => value(cur) - cost(cur);
+  double gainPct(String cur) => cost(cur) == 0 ? 0 : gain(cur) / cost(cur) * 100;
+  double dayGain(String cur) => _in(cur).fold(0, (a, h) => a + (h.dayGain ?? 0));
 
   DateTime? get updatedAt {
     DateTime? t;
@@ -122,17 +170,26 @@ abstract final class InvestmentRepository {
   }
 
   /// Asks the server for fresh prices (cached 15 min). Returns codes without a price.
-  static Future<List<String>> refreshPrices({List<String>? codes, bool force = false}) async {
+  static Future<List<String>> refreshPrices({List<(StockExchange, String)>? items, bool force = false}) async {
     final r = await _db.functions.invoke('stock-quotes', body: {
-      if (codes != null) 'symbols': codes,
+      if (items != null) 'items': [for (final i in items) {'exchange': i.$1.db, 'symbol': i.$2}],
       if (force) 'force': true,
     });
     final data = r.data;
     if (data is Map && data['ok'] == false) throw '${data['error']}';
+    // New prices change investment account balances.
+    if (data is Map && ((data['refreshed'] as num?) ?? 0) > 0) FinanceEvents.instance.changed();
     return [for (final m in (data is Map ? (data['missing'] as List? ?? const []) : const [])) '$m'];
   }
 
-  static Future<Portfolio> load({bool refresh = true, bool force = false}) => _guard(() async {
+  /// Refreshes prices quietly (e.g. before showing account balances).
+  static Future<void> refreshQuietly() async {
+    try {
+      await refreshPrices();
+    } catch (_) {/* last known prices stay */}
+  }
+
+  static Future<Portfolio> load({bool refresh = true, bool force = false, String? accountId}) => _guard(() async {
         var missing = <String>[];
         String? priceError;
         if (refresh) {
@@ -142,8 +199,13 @@ abstract final class InvestmentRepository {
             priceError = '$e';
           }
         }
-        final rows = await _db.from('investment_holdings').select().order('symbol');
-        final codes = [for (final r in rows) '${r['symbol']}.JK'];
+        var q = _db.from('investment_holdings').select();
+        if (accountId != null) q = q.eq('account_id', accountId);
+        final rows = await q.order('symbol');
+        final codes = [
+          for (final r in rows)
+            (StockExchange.parse(r['exchange'] as String?) ?? StockExchange.idx).quoteSymbol(r['symbol'] as String),
+        ];
         final quotes = <String, StockQuote>{};
         if (codes.isNotEmpty) {
           final qs = await _db.from('stock_quotes').select().inFilter('symbol', codes);
@@ -153,32 +215,40 @@ abstract final class InvestmentRepository {
           }
         }
         return Portfolio(
-          [for (final r in rows) Holding.fromJson(r, quote: quotes[r['symbol']])],
+          [
+            for (final r in rows)
+              Holding.fromJson(r,
+                  quote: quotes[(StockExchange.parse(r['exchange'] as String?) ?? StockExchange.idx)
+                      .quoteSymbol(r['symbol'] as String)]),
+          ],
           missing: missing,
           priceError: priceError,
         );
       });
 
   /// Looks up a code before saving. Returns null when the stock is unknown.
-  static Future<StockQuote?> lookup(String code) => _guard(() async {
+  static Future<StockQuote?> lookup(StockExchange ex, String code) => _guard(() async {
         final c = code.trim().toUpperCase();
-        final missing = await refreshPrices(codes: [c]);
-        if (missing.contains(c)) return null;
-        final q = await _db.from('stock_quotes').select().eq('symbol', '$c.JK').maybeSingle();
+        final missing = await refreshPrices(items: [(ex, c)]);
+        if (missing.contains('${ex.db}:$c')) return null;
+        final q = await _db.from('stock_quotes').select().eq('symbol', ex.quoteSymbol(c)).maybeSingle();
         return q == null ? null : StockQuote.fromJson(q);
       });
 
   static Future<void> save({
     String? id,
+    required StockExchange exchange,
     required String symbol,
+    String? accountId,
     required double shares,
     required double avgPrice,
     String? notes,
   }) =>
       _guard(() async {
         final row = {
-          'exchange': 'IDX',
+          'exchange': exchange.db,
           'symbol': symbol.trim().toUpperCase(),
+          'account_id': accountId,
           'shares': shares,
           'avg_price': avgPrice,
           'notes': notes?.trim() ?? '',

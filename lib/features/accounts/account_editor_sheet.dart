@@ -10,6 +10,7 @@ import '../finance/data/finance_events.dart';
 import '../finance/data/finance_repository.dart';
 import '../finance/data/models.dart';
 import '../finance/ui/finance_visuals.dart';
+import '../investments/data/investment_repository.dart';
 import '../profile/data/profile_controller.dart';
 
 /// Create or edit an account.
@@ -36,6 +37,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
   late final TextEditingController _opening;
   late AccountType _type;
   late String _currency;
+  String? _exchange;
   bool _saving = false;
   bool _deleting = false;
   bool _archiving = false;
@@ -49,6 +51,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     final a = widget.account;
     _name = TextEditingController(text: a?.name ?? '');
     _type = a?.type ?? AccountType.bank;
+    _exchange = a?.exchange;
     _currency = a?.currency ??
         ProfileController.instance.profile?.currency ??
         'USD';
@@ -82,6 +85,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
         type: _type,
         currency: _currency,
         openingBalance: negative ? -value : value,
+        exchange: _exchange,
       );
       FinanceEvents.instance.changed();
       if (!mounted) return;
@@ -199,19 +203,55 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                       ),
                   ],
                 ),
-                AppSpacing.gapLg,
-                SelectField<String>(
-                  label: s.currency,
-                  initialValue: _currency,
-                  options: [
-                    for (final c in LocaleData.currencies)
-                      SelectOption(
-                        value: c.code,
-                        label: '${c.code} · ${c.localName(s.code)}',
-                        leading: c.symbol,
+                if (_type == AccountType.investment) ...[
+                  AppSpacing.gapLg,
+                  Text(s.exchangeLabel, style: context.text.labelMedium),
+                  AppSpacing.gapSm,
+                  Wrap(
+                    spacing: AppSpacing.sm,
+                    runSpacing: AppSpacing.sm,
+                    children: [
+                      for (final e in StockExchange.values)
+                        ChoiceChip(
+                          label: Text(s.exchangeName(e.db)),
+                          selected: _exchange == e.db,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() {
+                            _exchange = e.db;
+                            _currency = e.currency;
+                          }),
+                          shape: StadiumBorder(side: BorderSide(color: p.border)),
+                        ),
+                      ChoiceChip(
+                        label: Text(s.exchangeNone),
+                        selected: _exchange == null,
+                        showCheckmark: false,
+                        onSelected: (_) => setState(() => _exchange = null),
+                        shape: StadiumBorder(side: BorderSide(color: p.border)),
                       ),
-                  ],
-                  onChanged: (v) => setState(() => _currency = v),
+                    ],
+                  ),
+                ],
+                AppSpacing.gapLg,
+                IgnorePointer(
+                  ignoring: _type == AccountType.investment && _exchange != null,
+                  child: Opacity(
+                    opacity: _type == AccountType.investment && _exchange != null ? 0.6 : 1,
+                    child: SelectField<String>(
+                      key: ValueKey(_currency),
+                      label: s.currency,
+                      initialValue: _currency,
+                      options: [
+                        for (final c in LocaleData.currencies)
+                          SelectOption(
+                            value: c.code,
+                            label: '${c.code} · ${c.localName(s.code)}',
+                            leading: c.symbol,
+                          ),
+                      ],
+                      onChanged: (v) => setState(() => _currency = v),
+                    ),
+                  ),
                 ),
                 if (_isEdit) ...[
                   AppSpacing.gapXs,
@@ -235,7 +275,12 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                   },
                 ),
                 AppSpacing.gapXs,
-                Text(s.openingBalanceNote, style: context.text.bodySmall),
+                Text(
+                  _type == AccountType.investment && _exchange != null
+                      ? s.investmentOpeningNote
+                      : s.openingBalanceNote,
+                  style: context.text.bodySmall,
+                ),
                 if (_error != null) ...[
                   AppSpacing.gapLg,
                   InlineMessage.error(_error!),
