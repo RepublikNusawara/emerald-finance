@@ -175,15 +175,15 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                     ),
                   ),
                   AppSpacing.gapXs,
-                  Text(
-                    a.type == AccountType.investment && a.holdingsValue != 0
-                        ? '${s.stocksLabel} ${Money.format(a.holdingsValue, a.currency)} · '
-                            '${s.cashLabel} ${Money.format(a.cashBalance, a.currency)}'
-                        : s.openingBalanceIs(
-                            Money.format(a.openingBalance, a.currency)),
-                    style: context.text.bodySmall
-                        ?.copyWith(color: AppColors.white.faded(0.65)),
-                  ),
+                  if (a.type == AccountType.investment)
+                    InvestmentBalanceStats(key: ValueKey('ib-${a.id}'), account: a)
+                  else
+                    Text(
+                      s.openingBalanceIs(
+                          Money.format(a.openingBalance, a.currency)),
+                      style: context.text.bodySmall
+                          ?.copyWith(color: AppColors.white.faded(0.65)),
+                    ),
                 ],
               ),
             ),

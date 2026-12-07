@@ -435,6 +435,7 @@ class S {
   String get investmentOpeningNote => 'Enter only the cash in this account (e.g. RDN). Stocks you add are valued automatically and added to the balance.';
   String get stocksInAccount => 'Stocks in this account';
   String get cashLabel => 'Cash';
+  String get totalStocks => 'Total stocks';
   String get stocksLabel => 'Stocks';
   String get noStocksInAccount => 'No stocks in this account yet.';
   String get accountLabel => 'Account';
@@ -1555,6 +1556,7 @@ class SId extends S {
   @override String get investmentOpeningNote => 'Isi hanya uang tunai di akun ini (misalnya RDN). Saham yang ditambahkan dihitung otomatis dan masuk ke saldo.';
   @override String get stocksInAccount => 'Saham di akun ini';
   @override String get cashLabel => 'Kas';
+  @override String get totalStocks => 'Total saham';
   @override String get stocksLabel => 'Saham';
   @override String get noStocksInAccount => 'Belum ada saham di akun ini.';
   @override String get accountLabel => 'Akun';

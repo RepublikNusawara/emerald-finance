@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../core/finance/money.dart';
 import '../../core/i18n/locale_controller.dart';
 import '../../core/i18n/strings.dart';
+import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
@@ -32,11 +33,14 @@ mixin _PortfolioLoader<T extends StatefulWidget> on State<T> {
 
   String? get accountId => null;
 
+  /// Whether the first load asks the server for fresh prices.
+  bool get refreshOnOpen => true;
+
   @override
   void initState() {
     super.initState();
     FinanceEvents.instance.addListener(_reload);
-    load();
+    load(refresh: refreshOnOpen);
   }
 
   @override
@@ -176,24 +180,6 @@ class _AccountHoldingsSectionState extends State<AccountHoldingsSection>
         if (p == null)
           AsyncStateView(loading: loading, error: error, onRetry: load)
         else ...[
-          AppCard(
-            child: Row(
-              children: [
-                Expanded(child: _kv(context, s.stocksLabel, Money.format(a.holdingsValue, a.currency))),
-                Expanded(child: _kv(context, s.cashLabel, Money.format(a.cashBalance, a.currency))),
-                if (p.holdings.isNotEmpty)
-                  Expanded(
-                    child: _kv(
-                      context,
-                      s.portfolioGain,
-                      _pct(p.gainPct(a.currency)),
-                      color: p.gain(a.currency) >= 0 ? context.palette.income : context.palette.expense,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          AppSpacing.gapSm,
           if (p.holdings.isEmpty)
             Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
@@ -212,13 +198,77 @@ class _AccountHoldingsSectionState extends State<AccountHoldingsSection>
     );
   }
 
-  Widget _kv(BuildContext context, String k, String v, {Color? color}) => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(k, style: context.text.bodySmall),
-          Text(v, style: context.text.titleSmall?.copyWith(color: color)),
+}
+
+/// Stock totals shown inside an investment account's balance card
+/// (white text on the dark card): stocks, invested, P/L and cash.
+class InvestmentBalanceStats extends StatefulWidget {
+  const InvestmentBalanceStats({super.key, required this.account});
+
+  final Account account;
+
+  @override
+  State<InvestmentBalanceStats> createState() => _InvestmentBalanceStatsState();
+}
+
+class _InvestmentBalanceStatsState extends State<InvestmentBalanceStats>
+    with _PortfolioLoader<InvestmentBalanceStats> {
+  @override
+  String? get accountId => widget.account.id;
+
+  // The stocks section on the same page refreshes prices.
+  @override
+  bool get refreshOnOpen => false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.s;
+    final a = widget.account;
+    final cur = a.currency;
+    final p = portfolio;
+    final has = p != null && p.holdings.isNotEmpty;
+    final gain = has ? p.gain(cur) : 0.0;
+    const white = Color(0xFFFFFFFF);
+    final dim = white.faded(0.65);
+    final gainColor = gain >= 0 ? const Color(0xFF6EE7B7) : const Color(0xFFFCA5A5);
+
+    Widget cell(String k, String v, {Color? color}) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(k, style: context.text.labelSmall?.copyWith(color: dim)),
+            const SizedBox(height: 2),
+            Text(v, style: context.text.titleSmall?.copyWith(color: color ?? white, fontWeight: FontWeight.w700)),
+          ],
+        );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Divider(color: white.faded(0.15), height: AppSpacing.xl),
+        Row(
+          children: [
+            Expanded(child: cell(s.totalStocks, Money.format(a.holdingsValue, cur))),
+            Expanded(child: cell(s.cashLabel, Money.format(a.cashBalance, cur))),
+          ],
+        ),
+        if (has) ...[
+          AppSpacing.gapMd,
+          Row(
+            children: [
+              Expanded(child: cell(s.portfolioCost, Money.format(p.cost(cur), cur))),
+              Expanded(
+                child: cell(
+                  s.portfolioGain,
+                  '${_signed(gain, cur)} (${_pct(p.gainPct(cur))})',
+                  color: gainColor,
+                ),
+              ),
+            ],
+          ),
         ],
-      );
+      ],
+    );
+  }
 }
 
 class PortfolioSummary extends StatelessWidget {
