@@ -21,6 +21,7 @@ import '../../features/notifications/notifications_page.dart';
 import '../../features/profile/change_password_page.dart';
 import '../../features/profile/edit_profile_page.dart';
 import '../../features/profile/profile_page.dart';
+import '../../features/investments/portfolio_page.dart';
 import '../../features/recurring/recurring_page.dart';
 import '../../features/reports/reports_page.dart';
 import '../../features/savings_goals/savings_goals_page.dart';
@@ -135,6 +136,7 @@ final GoRouter appRouter = GoRouter(
     _page(AppRoutes.editProfile, (_) => const EditProfilePage()),
     _page(AppRoutes.settings, (_) => const SettingsPage()),
     _page(AppRoutes.recurring, (_) => const RecurringPage()),
+    _page(AppRoutes.portfolio, (_) => const PortfolioPage()),
     _page(AppRoutes.subscriptions, (_) => const SubscriptionsPage()),
     _page(AppRoutes.calendar, (_) => const CalendarPage()),
     _page(AppRoutes.assistant, (_) => const AssistantPage()),

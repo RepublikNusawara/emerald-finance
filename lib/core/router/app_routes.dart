@@ -26,6 +26,7 @@ abstract final class AppRoutes {
   static const String budgets = '/budgets';
   static const String debts = '/debts';
   static const String savingsGoals = '/savings-goals';
+  static const String portfolio = '/portfolio';
   static const String notifications = '/notifications';
   static const String profile = '/profile';
   static const String editProfile = '/profile/edit';

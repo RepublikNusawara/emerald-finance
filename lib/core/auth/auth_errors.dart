@@ -60,6 +60,7 @@ abstract final class AuthErrors {
       if (m.contains('different email')) return t.errInviteOtherEmail;
       if (m.contains('Already a member')) return t.errAlreadyMember;
       if (m.contains('member with this name')) return t.errGuestNameTaken;
+      if (m.contains('investment_holdings_user_id_exchange_symbol_key')) return t.errHoldingExists;
       if (m.contains('Enter a name')) return t.errGuestName;
       if (m.contains('Exact amounts')) return t.errSplitExact;
       if (m.contains('Percentages must')) return t.errSplitPercent;
