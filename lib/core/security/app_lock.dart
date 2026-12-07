@@ -32,11 +32,29 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
   String get _hashKey => 'app_pin_hash_$_uid';
   String get _saltKey => 'app_pin_salt_$_uid';
   String get _lenKey => 'app_pin_len_$_uid';
+  String get _bioKey => 'app_biometric_$_uid';
 
   bool get enabled => _uid != null && (_prefs?.getString(_hashKey) != null);
 
   /// Number of digits of the saved PIN (to submit as soon as it is typed).
   int get pinLength => _prefs?.getInt(_lenKey) ?? maxLength;
+
+  /// Biometric unlock (Face ID / fingerprint) chosen by the user. Only
+  /// meaningful when a PIN is set — the PIN is always the fallback.
+  bool get biometricEnabled => enabled && (_prefs?.getBool(_bioKey) ?? false);
+
+  Future<void> setBiometric(bool on) async {
+    if (_uid == null) return;
+    await _prefs?.setBool(_bioKey, on);
+    notifyListeners();
+  }
+
+  /// Unlock after a successful biometric match (no PIN typed).
+  void unlockWithBiometric() {
+    _failed = 0;
+    _locked = false;
+    notifyListeners();
+  }
 
   Future<void> init() async {
     _prefs = await SharedPreferences.getInstance();
@@ -120,6 +138,7 @@ class AppLock extends ChangeNotifier with WidgetsBindingObserver {
     await _prefs?.remove(_hashKey);
     await _prefs?.remove(_saltKey);
     await _prefs?.remove(_lenKey);
+    await _prefs?.remove(_bioKey);
     _locked = false;
     _failed = 0;
     notifyListeners();

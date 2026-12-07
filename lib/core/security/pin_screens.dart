@@ -6,6 +6,7 @@ import '../i18n/locale_controller.dart';
 import '../theme/app_palette.dart';
 import '../theme/app_spacing.dart';
 import 'app_lock.dart';
+import 'biometrics.dart';
 
 /// Dots + number pad. Calls [onComplete] when [autoLength] digits are typed,
 /// or shows a confirm button when [autoLength] is null (4–6 digits).
@@ -176,9 +177,27 @@ class LockScreen extends StatefulWidget {
 
 class _LockScreenState extends State<LockScreen> {
   String? _error;
+  bool _bioBusy = false;
 
   // The lock sits above the app's navigator, so no dialogs here.
   bool _confirmForgot = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (AppLock.instance.biometricEnabled) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _tryBiometric());
+    }
+  }
+
+  Future<void> _tryBiometric() async {
+    if (_bioBusy || !AppLock.instance.biometricEnabled) return;
+    setState(() => _bioBusy = true);
+    final ok = await Biometrics.authenticate(context.s.unlockWithBiometrics);
+    if (!mounted) return;
+    setState(() => _bioBusy = false);
+    if (ok) AppLock.instance.unlockWithBiometric();
+  }
 
   Future<void> _forgot() async {
     await AppLock.instance.disable();
@@ -213,6 +232,14 @@ class _LockScreenState extends State<LockScreen> {
                     return false;
                   },
                 ),
+                if (lock.biometricEnabled) ...[
+                  AppSpacing.gapSm,
+                  TextButton.icon(
+                    onPressed: _bioBusy ? null : _tryBiometric,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: Text(s.unlockWithBiometrics),
+                  ),
+                ],
                 AppSpacing.gapMd,
                 if (!_confirmForgot)
                   TextButton(
@@ -262,6 +289,26 @@ class _PinSettingsPageState extends State<PinSettingsPage> {
   bool _turningOff = false;
   String? _first;
   String? _error;
+  bool _bioAvailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Biometrics.available().then((v) {
+      if (mounted) setState(() => _bioAvailable = v);
+    });
+  }
+
+  Future<void> _toggleBiometric(bool on) async {
+    if (on) {
+      final ok = await Biometrics.authenticate(context.s.enableBiometricsReason);
+      if (!ok) return;
+    }
+    await _lock.setBiometric(on);
+    if (!mounted) return;
+    setState(() {});
+    AppToast.success(context, on ? context.s.biometricsOnMsg : context.s.biometricsOffMsg);
+  }
 
   void _go(_Step step, {bool turningOff = false}) => setState(() {
         _step = step;
@@ -294,6 +341,17 @@ class _PinSettingsPageState extends State<PinSettingsPage> {
                   title: s.changePin,
                   onTap: () => _go(_Step.current),
                 ),
+                if (_bioAvailable)
+                  MenuTile(
+                    icon: Icons.fingerprint_rounded,
+                    title: s.biometricUnlock,
+                    subtitle: s.biometricUnlockNote,
+                    trailing: Switch(
+                      value: _lock.biometricEnabled,
+                      onChanged: (v) => _toggleBiometric(v),
+                    ),
+                    onTap: () => _toggleBiometric(!_lock.biometricEnabled),
+                  ),
                 MenuTile(
                   icon: Icons.lock_open_rounded,
                   title: s.turnOffPin,

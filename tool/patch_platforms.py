@@ -13,6 +13,11 @@ perm = '<uses-permission android:name="android.permission.INTERNET"/>'
 if perm not in xml:
     xml = xml.replace("<application", perm + "\n    <application", 1)
 
+# Biometric unlock (local_auth) permission.
+bio = '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>'
+if "USE_BIOMETRIC" not in xml:
+    xml = xml.replace("<application", bio + "\n    <application", 1)
+
 if "emeraldfinance" not in xml:
     intent = """            <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -29,6 +34,17 @@ if "emeraldfinance" not in xml:
 manifest.write_text(xml)
 print("AndroidManifest patched")
 
+# local_auth needs the host Activity to be a FlutterFragmentActivity.
+for kt in pathlib.Path("android/app/src/main/kotlin").rglob("MainActivity.kt"):
+    code = kt.read_text()
+    if "FlutterFragmentActivity" not in code:
+        code = code.replace(
+            "import io.flutter.embedding.android.FlutterActivity",
+            "import io.flutter.embedding.android.FlutterFragmentActivity")
+        code = code.replace(": FlutterActivity()", ": FlutterFragmentActivity()")
+        kt.write_text(code)
+        print("MainActivity -> FlutterFragmentActivity")
+
 # Android lint crashes on some plugin sources (lintVital, release builds).
 # Lint is not needed for CI artifact builds, so skip it for release.
 for name, block in (
@@ -43,6 +59,15 @@ for name, block in (
         text = text.replace("android {\n", "android {\n" + block, 1)
         gradle.write_text(text)
         print(f"{name}: release lint disabled")
+
+    # local_auth requires Android API 23+.
+    text = gradle.read_text()
+    if "maxOf(flutter.minSdkVersion, 23)" not in text:
+        new = text.replace("minSdk = flutter.minSdkVersion", "minSdk = maxOf(flutter.minSdkVersion, 23)")
+        new = new.replace("minSdkVersion flutter.minSdkVersion", "minSdkVersion Math.max(flutter.minSdkVersion, 23)")
+        if new != text:
+            gradle.write_text(new)
+            print(f"{name}: minSdk raised to 23 for biometrics")
 
 # ---------------------------------------------------------------------------
 # App display name ("NUSFIN") for Android launcher and the web app.

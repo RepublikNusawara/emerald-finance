@@ -458,6 +458,12 @@ class S {
   String get pinTurnedOff => 'PIN turned off';
   String get pinNext => 'Next';
   String get forgotPin => 'Forgot PIN?';
+  String get biometricUnlock => 'Face ID / fingerprint';
+  String get biometricUnlockNote => 'Unlock with biometrics instead of typing the PIN.';
+  String get unlockWithBiometrics => 'Unlock with Face ID / fingerprint';
+  String get enableBiometricsReason => 'Confirm to turn on biometric unlock';
+  String get biometricsOnMsg => 'Biometric unlock on';
+  String get biometricsOffMsg => 'Biometric unlock off';
   String get forgotPinQ => 'Forgot your PIN?';
   String get forgotPinMsg => 'You will be logged out and the PIN on this device is removed. Sign in again with your password, then set a new PIN.';
   String get ozUnit => 'oz';
@@ -1626,6 +1632,12 @@ class SId extends S {
   @override String get pinTurnedOff => 'PIN dimatikan';
   @override String get pinNext => 'Lanjut';
   @override String get forgotPin => 'Lupa PIN?';
+  @override String get biometricUnlock => 'Face ID / sidik jari';
+  @override String get biometricUnlockNote => 'Buka tanpa mengetik PIN, pakai biometrik.';
+  @override String get unlockWithBiometrics => 'Buka dengan Face ID / sidik jari';
+  @override String get enableBiometricsReason => 'Konfirmasi untuk mengaktifkan buka biometrik';
+  @override String get biometricsOnMsg => 'Buka biometrik aktif';
+  @override String get biometricsOffMsg => 'Buka biometrik nonaktif';
   @override String get forgotPinQ => 'Lupa PIN?';
   @override String get forgotPinMsg => 'Kamu akan keluar dan PIN di perangkat ini dihapus. Masuk lagi dengan kata sandi, lalu buat PIN baru.';
   @override String get ozUnit => 'oz';
