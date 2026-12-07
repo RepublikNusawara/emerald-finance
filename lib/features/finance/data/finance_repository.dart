@@ -71,7 +71,8 @@ abstract final class FinanceRepository {
   static Future<void> setAccountArchived(String id, bool archived) => _guard(
       () => _db.from('accounts').update({'is_archived': archived}).eq('id', id));
 
-  static Future<void> saveAccount({
+  /// Creates or updates an account; returns its id.
+  static Future<String> saveAccount({
     String? id,
     required String name,
     required AccountType type,
@@ -90,10 +91,11 @@ abstract final class FinanceRepository {
           'opening_balance': Money.toDb(openingBalance, currency),
         };
         if (id == null) {
-          await _db.from('accounts').insert(data);
-        } else {
-          await _db.from('accounts').update(data).eq('id', id);
+          final row = await _db.from('accounts').insert(data).select('id').single();
+          return row['id'] as String;
         }
+        await _db.from('accounts').update(data).eq('id', id);
+        return id;
       });
 
   static Future<void> deleteAccount(String id) =>

@@ -179,7 +179,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                     ),
                   ),
                   AppSpacing.gapXs,
-                  if (a.type == AccountType.investment)
+                  if (a.type == AccountType.investment || a.type == AccountType.gold)
                     InvestmentBalanceStats(key: ValueKey('ib-${a.id}'), account: a)
                   else
                     Text(
@@ -224,7 +224,7 @@ class _AccountDetailPageState extends State<AccountDetailPage> {
                 ],
               ),
             ],
-            if (a.type == AccountType.investment) ...[
+            if (a.type == AccountType.investment || a.type == AccountType.gold) ...[
               AppSpacing.gapXl,
               AccountHoldingsSection(key: ValueKey('h-${a.id}'), account: a),
             ],

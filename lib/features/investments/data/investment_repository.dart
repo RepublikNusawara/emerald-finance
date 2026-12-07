@@ -14,11 +14,19 @@ const kIdxLot = 100;
 enum StockExchange {
   idx('IDX', 'IDR', 100),
   asx('ASX', 'AUD', 1),
-  us('US', 'USD', 1);
+  us('US', 'USD', 1),
+
+  /// Gold in grams; its currency comes from the account (symbol XAU + ccy).
+  gold('GOLD', 'USD', 1);
 
   const StockExchange(this.db, this.currency, this.lot);
 
+  /// Real stock exchanges (gold excluded).
+  static const stocks = [StockExchange.idx, StockExchange.asx, StockExchange.us];
+
   final String db;
+
+  /// Trading currency (for gold: see [Holding.currency]).
   final String currency;
 
   /// Shares per trading unit (IDX trades in lots of 100).
@@ -30,6 +38,7 @@ enum StockExchange {
         'IDX' => StockExchange.idx,
         'ASX' => StockExchange.asx,
         'US' => StockExchange.us,
+        'GOLD' => StockExchange.gold,
         _ => null,
       };
 
@@ -38,6 +47,7 @@ enum StockExchange {
         StockExchange.idx => '$code.JK',
         StockExchange.asx => '$code.AX',
         StockExchange.us => code.replaceAll('.', '-'),
+        StockExchange.gold => '$code.G',
       };
 }
 
@@ -134,11 +144,17 @@ class Portfolio {
   /// Set when prices could not be refreshed (last known prices are shown).
   final String? priceError;
 
-  /// Currencies present, in a stable order (IDR, AUD, USD).
-  List<String> get currencies => [
-        for (final e in StockExchange.values)
-          if (holdings.any((h) => h.currency == e.currency)) e.currency,
-      ];
+  /// Currencies present, in a stable order (IDR, AUD, USD, then others).
+  List<String> get currencies {
+    final all = {for (final h in holdings) h.currency};
+    const first = ['IDR', 'AUD', 'USD'];
+    return [
+      for (final c in first)
+        if (all.contains(c)) c,
+      for (final c in all.toList()..sort())
+        if (!first.contains(c)) c,
+    ];
+  }
 
   Iterable<Holding> _in(String cur) => holdings.where((h) => h.currency == cur);
   double cost(String cur) => _in(cur).fold(0, (a, h) => a + h.cost);
@@ -257,6 +273,54 @@ abstract final class InvestmentRepository {
           await _db.from('investment_holdings').insert(row);
         } else {
           await _db.from('investment_holdings').update(row).eq('id', id);
+        }
+        FinanceEvents.instance.changed();
+      });
+
+  /// Gold of one gold account: one holding (grams + average price per gram).
+  static Future<Holding?> goldOf(String accountId) => _guard(() async {
+        final r = await _db
+            .from('investment_holdings')
+            .select()
+            .eq('account_id', accountId)
+            .eq('exchange', 'GOLD')
+            .maybeSingle();
+        return r == null ? null : Holding.fromJson(r);
+      });
+
+  /// Creates or updates the gold of a gold account. [grams] 0 removes it.
+  static Future<void> saveGold({
+    required String accountId,
+    required String currency,
+    required double grams,
+    required double totalCost,
+  }) =>
+      _guard(() async {
+        final existing = await _db
+            .from('investment_holdings')
+            .select('id')
+            .eq('account_id', accountId)
+            .eq('exchange', 'GOLD');
+        if (grams <= 0) {
+          for (final r in existing) {
+            await _db.from('investment_holdings').delete().eq('id', r['id'] as String);
+          }
+        } else {
+          final row = {
+            'exchange': 'GOLD',
+            'symbol': 'XAU$currency',
+            'account_id': accountId,
+            'shares': grams,
+            'avg_price': totalCost / grams,
+          };
+          if (existing.isEmpty) {
+            await _db.from('investment_holdings').insert(row);
+          } else {
+            await _db.from('investment_holdings').update(row).eq('id', existing.first['id'] as String);
+          }
+          try {
+            await refreshPrices(items: [(StockExchange.gold, 'XAU$currency')]);
+          } catch (_) {/* shown at cost until a price arrives */}
         }
         FinanceEvents.instance.changed();
       });

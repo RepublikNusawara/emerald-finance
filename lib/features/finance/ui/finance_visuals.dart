@@ -44,6 +44,7 @@ abstract final class FinanceVisuals {
         AccountType.creditCard => Icons.credit_card_outlined,
         AccountType.savings => Icons.savings_outlined,
         AccountType.investment => Icons.trending_up_rounded,
+        AccountType.gold => Icons.workspace_premium_outlined,
         AccountType.other => Icons.wallet_outlined,
       };
 
@@ -54,6 +55,7 @@ abstract final class FinanceVisuals {
         AccountType.creditCard => s.accCreditCard,
         AccountType.savings => s.accSavings,
         AccountType.investment => s.accInvestment,
+        AccountType.gold => s.accGold,
         AccountType.other => s.accOther,
       };
 

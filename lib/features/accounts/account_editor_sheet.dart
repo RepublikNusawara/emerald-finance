@@ -39,6 +39,9 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
   late String _currency;
   String? _exchange;
   late bool _recordsOnly;
+  final _grams = TextEditingController();
+  final _goldCost = TextEditingController();
+  bool _goldLoaded = false;
   bool _saving = false;
   bool _deleting = false;
   bool _archiving = false;
@@ -54,6 +57,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     _type = a?.type ?? AccountType.bank;
     _exchange = a?.exchange;
     _recordsOnly = a?.excludeFromTotals ?? false;
+    if (a != null && a.type == AccountType.gold) _loadGold(a.id);
     _currency = a?.currency ??
         ProfileController.instance.profile?.currency ??
         'USD';
@@ -64,8 +68,30 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     );
   }
 
+  Future<void> _loadGold(String id) async {
+    try {
+      final h = await InvestmentRepository.goldOf(id);
+      if (!mounted || h == null) return;
+      setState(() {
+        _grams.text = h.shares == h.shares.roundToDouble()
+            ? h.shares.toStringAsFixed(0)
+            : h.shares.toString();
+        _goldCost.text = Money.toInput(h.cost, h.currency);
+      });
+    } catch (_) {/* fields stay empty */} finally {
+      if (mounted) setState(() => _goldLoaded = true);
+    }
+  }
+
+  double? get _gramValue {
+    final v = double.tryParse(_grams.text.trim().replaceAll(',', '.'));
+    return v == null || v < 0 ? null : v;
+  }
+
   @override
   void dispose() {
+    _grams.dispose();
+    _goldCost.dispose();
     _name.dispose();
     _opening.dispose();
     super.dispose();
@@ -78,10 +104,13 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
       _error = null;
     });
     try {
-      final text = _opening.text.trim();
+      final gold = _type == AccountType.gold;
+      final text = gold ? '' : _opening.text.trim();
       final negative = text.startsWith('-') || text.startsWith('−');
-      final value = text.isEmpty ? 0.0 : (Money.parse(text, _currency) ?? 0);
-      await FinanceRepository.saveAccount(
+      final value = gold
+          ? (widget.account?.openingBalance ?? 0)
+          : (text.isEmpty ? 0.0 : (Money.parse(text, _currency) ?? 0));
+      final id = await FinanceRepository.saveAccount(
         id: widget.account?.id,
         name: _name.text,
         type: _type,
@@ -90,6 +119,14 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
         exchange: _exchange,
         excludeFromTotals: _recordsOnly,
       );
+      if (gold && (_goldLoaded || widget.account == null)) {
+        await InvestmentRepository.saveGold(
+          accountId: id,
+          currency: _currency,
+          grams: _gramValue ?? 0,
+          totalCost: Money.parse(_goldCost.text, _currency) ?? 0,
+        );
+      }
       FinanceEvents.instance.changed();
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -200,7 +237,12 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                         label: Text(FinanceVisuals.accountTypeName(s, t)),
                         selected: _type == t,
                         showCheckmark: false,
-                        onSelected: (_) => setState(() => _type = t),
+                        onSelected: (_) => setState(() {
+                          _type = t;
+                          if (t == AccountType.gold && widget.account?.type != AccountType.gold) {
+                            _goldLoaded = true;
+                          }
+                        }),
                         shape:
                             StadiumBorder(side: BorderSide(color: p.border)),
                       ),
@@ -214,7 +256,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
                     children: [
-                      for (final e in StockExchange.values)
+                      for (final e in StockExchange.stocks)
                         ChoiceChip(
                           label: Text(s.exchangeName(e.db)),
                           selected: _exchange == e.db,
@@ -260,6 +302,39 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                   AppSpacing.gapXs,
                   Text(s.currencyLockedNote, style: context.text.bodySmall),
                 ],
+                if (_type == AccountType.gold) ...[
+                  AppSpacing.gapLg,
+                  TextFormField(
+                    controller: _grams,
+                    enabled: _goldLoaded || widget.account == null,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: s.goldGrams,
+                      suffixText: s.gramUnit,
+                      prefixIcon: const Icon(Icons.scale_outlined),
+                    ),
+                    validator: (v) => _type == AccountType.gold && _gramValue == null ? s.goldGramsRequired : null,
+                  ),
+                  AppSpacing.gapLg,
+                  TextFormField(
+                    controller: _goldCost,
+                    enabled: _goldLoaded || widget.account == null,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      labelText: s.totalCostLabel,
+                      suffixText: _currency,
+                      helperText: s.totalCostHelp,
+                      helperMaxLines: 3,
+                    ),
+                    validator: (v) {
+                      if (_type != AccountType.gold || (_gramValue ?? 0) == 0) return null;
+                      final a = Money.parse(v ?? '', _currency);
+                      return a == null || a <= 0 ? s.vAmountInvalid : null;
+                    },
+                  ),
+                  AppSpacing.gapXs,
+                  Text(s.goldSpotNote, style: context.text.bodySmall),
+                ] else ...[
                 AppSpacing.gapLg,
                 AppTextField(
                   label: s.openingBalance,
@@ -284,6 +359,7 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                       : s.openingBalanceNote,
                   style: context.text.bodySmall,
                 ),
+                ],
                 AppSpacing.gapLg,
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,

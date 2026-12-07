@@ -9,6 +9,8 @@ import '../../core/theme/app_spacing.dart';
 import '../../core/theme/app_typography.dart';
 import '../../core/utils/date_labels.dart';
 import '../../shared/widgets/widgets.dart';
+import '../accounts/account_detail_page.dart';
+import '../accounts/account_editor_sheet.dart';
 import '../finance/data/finance_events.dart';
 import '../finance/data/finance_store.dart';
 import '../finance/data/models.dart';
@@ -137,7 +139,9 @@ class _PortfolioPageState extends State<PortfolioPage> with _PortfolioLoader<Por
             HoldingCard(
               holding: h,
               showAccount: true,
-              onTap: () => HoldingEditorPage.open(context, holding: h),
+              onTap: h.exchange == StockExchange.gold
+                  ? (h.accountId == null ? null : () => AccountDetailPage.open(context, h.accountId!))
+                  : () => HoldingEditorPage.open(context, holding: h),
             ),
             AppSpacing.gapSm,
           ],
@@ -164,6 +168,8 @@ class _AccountHoldingsSectionState extends State<AccountHoldingsSection>
   @override
   String? get accountId => widget.account.id;
 
+  bool get _isGold => widget.account.type == AccountType.gold;
+
   @override
   Widget build(BuildContext context) {
     final s = context.s;
@@ -172,26 +178,39 @@ class _AccountHoldingsSectionState extends State<AccountHoldingsSection>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionHeader(
-          title: s.stocksInAccount,
-          actionLabel: s.addStock,
-          onAction: a.isArchived ? null : () => HoldingEditorPage.open(context, account: a),
-        ),
+        if (_isGold)
+          SectionHeader(
+            title: s.goldInAccount,
+            actionLabel: s.editGold,
+            onAction: () => AccountEditorSheet.show(context, account: a),
+          )
+        else
+          SectionHeader(
+            title: s.stocksInAccount,
+            actionLabel: s.addStock,
+            onAction: a.isArchived ? null : () => HoldingEditorPage.open(context, account: a),
+          ),
         if (p == null)
           AsyncStateView(loading: loading, error: error, onRetry: load)
         else ...[
           if (p.holdings.isEmpty)
             Padding(
               padding: const EdgeInsets.all(AppSpacing.xs),
-              child: Text(s.noStocksInAccount, style: context.text.bodySmall),
+              child: Text(_isGold ? s.goldSpotNote : s.noStocksInAccount, style: context.text.bodySmall),
             )
           else ...[
             for (final h in p.holdings) ...[
-              HoldingCard(holding: h, onTap: () => HoldingEditorPage.open(context, holding: h)),
+              HoldingCard(
+                holding: h,
+                onTap: _isGold
+                    ? () => AccountEditorSheet.show(context, account: a)
+                    : () => HoldingEditorPage.open(context, holding: h),
+              ),
               AppSpacing.gapSm,
             ],
             if (p.updatedAt != null)
               Text(s.pricesDelayed(_time(p.updatedAt!, s)), style: context.text.bodySmall),
+            if (_isGold) Text(s.goldSpotNote, style: context.text.bodySmall),
           ],
         ],
       ],
@@ -247,7 +266,10 @@ class _InvestmentBalanceStatsState extends State<InvestmentBalanceStats>
         Divider(color: white.faded(0.15), height: AppSpacing.xl),
         Row(
           children: [
-            Expanded(child: cell(s.totalStocks, Money.format(a.holdingsValue, cur))),
+            Expanded(
+              child: cell(a.type == AccountType.gold ? s.totalGold : s.totalStocks,
+                  Money.format(a.holdingsValue, cur)),
+            ),
             Expanded(child: cell(s.cashLabel, Money.format(a.cashBalance, cur))),
           ],
         ),
@@ -339,11 +361,14 @@ class HoldingCard extends StatelessWidget {
     final cur = h.currency;
     final gainColor = h.gain >= 0 ? pal.income : pal.expense;
     final dayPct = q?.dayChangePct;
+    final gold = h.exchange == StockExchange.gold;
     final account = showAccount ? FinanceStore.instance.account(h.accountId)?.name : null;
     final sub = [
       s.exchangeName(h.exchange.db),
       if (account != null) account,
     ].join(' · ');
+    final title = gold ? (account ?? s.accGold) : h.symbol;
+    final name = gold ? null : q?.name;
     return AppCard(
       onTap: onTap,
       child: Column(
@@ -351,15 +376,15 @@ class HoldingCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              IconBadge(icon: Icons.show_chart_rounded, color: gainColor),
+              IconBadge(icon: gold ? Icons.workspace_premium_outlined : Icons.show_chart_rounded, color: gainColor),
               AppSpacing.gapMd,
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(h.symbol, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
-                    Text(q?.name ?? sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (q?.name != null)
+                    Text(title, style: context.text.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                    Text(name ?? sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
+                    if (name != null)
                       Text(sub, style: context.text.bodySmall, maxLines: 1, overflow: TextOverflow.ellipsis),
                   ],
                 ),
@@ -379,7 +404,7 @@ class HoldingCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  s.unitsAtAvg(_num(h.units), h.exchange.usesLots ? s.lotUnit : s.shareUnit,
+                  s.unitsAtAvg(_num(h.units), gold ? s.gramUnit : (h.exchange.usesLots ? s.lotUnit : s.shareUnit),
                       Money.format(h.avgPrice, cur)),
                   style: context.text.bodySmall,
                 ),
@@ -463,7 +488,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
   }
 
   static StockExchange? _exchangeFor(String? currency) {
-    for (final e in StockExchange.values) {
+    for (final e in StockExchange.stocks) {
       if (e.currency == currency) return e;
     }
     return null;
@@ -601,7 +626,7 @@ class _HoldingEditorPageState extends State<HoldingEditorPage> {
                 spacing: AppSpacing.sm,
                 runSpacing: AppSpacing.sm,
                 children: [
-                  for (final e in StockExchange.values)
+                  for (final e in StockExchange.stocks)
                     if (!lockedExchange || e == _exchange)
                       ChoiceChip(
                         label: Text(s.exchangeName(e.db)),

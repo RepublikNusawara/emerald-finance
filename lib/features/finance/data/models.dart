@@ -4,7 +4,7 @@ double _num(Object? v) => v == null ? 0 : (v as num).toDouble();
 double? _numOrNull(Object? v) => v == null ? null : (v as num).toDouble();
 DateTime _date(Object? v) => DateTime.parse('$v');
 
-enum AccountType { cash, bank, ewallet, creditCard, savings, investment, other }
+enum AccountType { cash, bank, ewallet, creditCard, savings, investment, gold, other }
 
 extension AccountTypeX on AccountType {
   String get db => switch (this) {
@@ -18,6 +18,7 @@ extension AccountTypeX on AccountType {
         'credit_card' => AccountType.creditCard,
         'savings' => AccountType.savings,
         'investment' => AccountType.investment,
+        'gold' => AccountType.gold,
         'other' => AccountType.other,
         _ => AccountType.bank,
       };

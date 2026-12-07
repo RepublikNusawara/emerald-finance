@@ -9,7 +9,8 @@ import { cors, json, userClient } from "../_shared/common.ts";
 
 const FRESH_MS = 15 * 60 * 1000;
 const UA = "Mozilla/5.0 (compatible; NUSFIN/1.0; +https://republiknusawara.github.io/emerald-finance/)";
-const EXCHANGES = ["IDX", "ASX", "US"] as const;
+const EXCHANGES = ["IDX", "ASX", "US", "GOLD"] as const;
+const OZ_GRAMS = 31.1034768;
 type Exchange = typeof EXCHANGES[number];
 type Item = { exchange: Exchange; symbol: string };
 
@@ -23,11 +24,12 @@ type Quote = {
   source: string;
 };
 
-const CURRENCY: Record<Exchange, string> = { IDX: "IDR", ASX: "AUD", US: "USD" };
+const CURRENCY: Record<Exchange, string> = { IDX: "IDR", ASX: "AUD", US: "USD", GOLD: "USD" };
 
 function providerSymbol(i: Item): string {
   if (i.exchange === "IDX") return `${i.symbol}.JK`;
   if (i.exchange === "ASX") return `${i.symbol}.AX`;
+  if (i.exchange === "GOLD") return `${i.symbol}.G`;
   return i.symbol.replace(/\./g, "-");
 }
 
@@ -37,6 +39,7 @@ function clean(ex: string, sym: string): Item | null {
   let s = String(sym).toUpperCase().trim();
   if (exchange === "IDX") s = s.replace(/\.JK$/, "");
   if (exchange === "ASX") s = s.replace(/\.AX$/, "");
+  if (exchange === "GOLD") return /^XAU[A-Z]{3}$/.test(s) ? { exchange, symbol: s } : null;
   return /^[A-Z0-9][A-Z0-9.\-]{0,11}$/.test(s) ? { exchange, symbol: s } : null;
 }
 
@@ -96,7 +99,77 @@ async function fromGoogle(i: Item): Promise<Quote | null> {
   return null;
 }
 
+/** Last price and previous close of a Yahoo symbol. */
+async function yahooMeta(sym: string): Promise<{ price: number; prev: number | null } | null> {
+  for (const host of ["query1", "query2"]) {
+    try {
+      const r = await fetch(
+        `https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?range=5d&interval=1d`,
+        { headers: { "User-Agent": UA, Accept: "application/json" } },
+      );
+      if (!r.ok) continue;
+      const m = (await r.json())?.chart?.result?.[0]?.meta;
+      const price = Number(m?.regularMarketPrice);
+      if (!(price > 0)) continue;
+      const prev = Number(m.chartPreviousClose ?? m.previousClose);
+      return { price, prev: prev > 0 ? prev : null };
+    } catch (_) { /* next host */ }
+  }
+  return null;
+}
+
+/** Last price from a Google Finance quote page (e.g. "XAU-USD", "USD-IDR"). */
+async function googlePrice(pair: string): Promise<number | null> {
+  try {
+    const r = await fetch(`https://www.google.com/finance/quote/${pair}?hl=en`, {
+      headers: { "User-Agent": UA, "Accept-Language": "en" },
+    });
+    if (!r.ok) return null;
+    const m = (await r.text()).match(/data-last-price="([0-9.]+)"/);
+    const v = m ? Number(m[1]) : NaN;
+    return v > 0 ? v : null;
+  } catch (_) {
+    return null;
+  }
+}
+
+/** World gold price per gram in the currency named by the symbol (XAU + ccy). */
+async function goldQuote(i: Item): Promise<Quote | null> {
+  const cur = i.symbol.slice(3);
+  let oz = await yahooMeta("GC=F");
+  let source = "yahoo";
+  if (!oz) {
+    const g = await googlePrice("XAU-USD");
+    if (!g) return null;
+    oz = { price: g, prev: null };
+    source = "google";
+  }
+  let fx = { price: 1, prev: 1 as number | null };
+  if (cur !== "USD") {
+    const y = await yahooMeta(`USD${cur}=X`);
+    if (y) {
+      fx = { price: y.price, prev: y.prev ?? y.price };
+    } else {
+      const g = await googlePrice(`USD-${cur}`);
+      if (!g) return null;
+      fx = { price: g, prev: g };
+    }
+  }
+  const price = (oz.price * fx.price) / OZ_GRAMS;
+  const prev = oz.prev ? (oz.prev * (fx.prev ?? fx.price)) / OZ_GRAMS : null;
+  return {
+    symbol: providerSymbol(i),
+    name: `Gold (per gram, ${cur})`,
+    currency: cur,
+    price: Math.round(price * 100) / 100,
+    prev_close: prev ? Math.round(prev * 100) / 100 : null,
+    market_time: new Date().toISOString(),
+    source,
+  };
+}
+
 async function quote(i: Item): Promise<Quote | null> {
+  if (i.exchange === "GOLD") return await goldQuote(i);
   try {
     const q = await fromYahoo(i);
     if (q) return q;

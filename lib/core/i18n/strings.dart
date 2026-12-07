@@ -288,6 +288,7 @@ class S {
   String get accCreditCard => 'Credit card';
   String get accSavings => 'Savings';
   String get accInvestment => 'Investment';
+  String get accGold => 'Gold';
   String get accOther => 'Other';
   String get accountName => 'Account name';
   String get accountNameHint => 'e.g. BCA, Cash wallet';
@@ -427,6 +428,7 @@ class S {
   String get errHoldingExists => 'This stock is already in your portfolio — edit it instead.';
   String get exchangeLabel => 'Stock exchange';
   String exchangeName(String e) => switch (e) {
+        'GOLD' => 'Gold',
         'IDX' => 'IDX (Indonesia)',
         'ASX' => 'ASX (Australia)',
         _ => 'NYSE / Nasdaq (US)',
@@ -437,6 +439,15 @@ class S {
   String get cashLabel => 'Cash';
   String get totalStocks => 'Total stocks';
   String get recordsOnly => 'Records only';
+  String get goldGrams => 'Gold weight';
+  String get gramUnit => 'gram';
+  String get goldBuyPrice => 'Buy price per gram';
+  String get goldPriceNow => 'Gold price now';
+  String get totalGold => 'Total gold';
+  String get goldInAccount => 'Gold in this account';
+  String get editGold => 'Edit gold';
+  String get goldSpotNote => 'Valued at the world (spot) gold price per gram, delayed ±15 min. Shop and buyback prices can differ.';
+  String get goldGramsRequired => 'Enter the weight in grams.';
   String get recordsOnlyNote => 'Transactions in this account are still recorded, but not counted in total balance, Home, reports and budgets.';
   String get stocksLabel => 'Stocks';
   String get noStocksInAccount => 'No stocks in this account yet.';
@@ -1412,6 +1423,7 @@ class SId extends S {
   @override String get accCreditCard => 'Kartu kredit';
   @override String get accSavings => 'Tabungan';
   @override String get accInvestment => 'Investasi';
+  @override String get accGold => 'Emas';
   @override String get accOther => 'Lainnya';
   @override String get accountName => 'Nama akun';
   @override String get accountNameHint => 'mis. BCA, Dompet tunai';
@@ -1550,6 +1562,7 @@ class SId extends S {
   @override String get errHoldingExists => 'Saham ini sudah ada di portofolio — ubah yang sudah ada saja.';
   @override String get exchangeLabel => 'Bursa';
   @override String exchangeName(String e) => switch (e) {
+        'GOLD' => 'Emas',
         'IDX' => 'BEI (Indonesia)',
         'ASX' => 'ASX (Australia)',
         _ => 'NYSE / Nasdaq (AS)',
@@ -1560,6 +1573,15 @@ class SId extends S {
   @override String get cashLabel => 'Kas';
   @override String get totalStocks => 'Total saham';
   @override String get recordsOnly => 'Hanya catatan';
+  @override String get goldGrams => 'Jumlah emas';
+  @override String get gramUnit => 'gram';
+  @override String get goldBuyPrice => 'Harga beli per gram';
+  @override String get goldPriceNow => 'Harga emas sekarang';
+  @override String get totalGold => 'Total emas';
+  @override String get goldInAccount => 'Emas di akun ini';
+  @override String get editGold => 'Ubah emas';
+  @override String get goldSpotNote => 'Dinilai dengan harga emas dunia (spot) per gram, tertunda ±15 menit. Harga toko dan buyback bisa berbeda.';
+  @override String get goldGramsRequired => 'Masukkan jumlah gram.';
   @override String get recordsOnlyNote => 'Transaksi di akun ini tetap tercatat, tapi tidak dihitung di total saldo, Beranda, laporan, dan anggaran.';
   @override String get stocksLabel => 'Saham';
   @override String get noStocksInAccount => 'Belum ada saham di akun ini.';
