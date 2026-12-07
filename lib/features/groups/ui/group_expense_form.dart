@@ -460,9 +460,7 @@ class _GroupExpenseFormState extends State<GroupExpenseForm> {
                   ],
                 ),
               ),
-              if (_method == SplitMethod.exact ||
-                  _method == SplitMethod.percent ||
-                  _method == SplitMethod.shares)
+              if (_method != SplitMethod.equal)
                 OperatorRow(targetOf: () => _active),
               if (splitError != null) ...[
                 AppSpacing.gapSm,
