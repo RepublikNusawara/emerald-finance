@@ -5,6 +5,8 @@ import '../../core/auth/auth_service.dart';
 import '../../core/constants/app_info.dart';
 import '../../core/constants/locale_data.dart';
 import '../../core/router/app_routes.dart';
+import '../../core/security/app_lock.dart';
+import '../../core/security/pin_screens.dart';
 import '../../core/services/supabase_service.dart';
 import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_spacing.dart';
@@ -122,6 +124,15 @@ class _SettingsPageState extends State<SettingsPage> {
                   icon: Icons.lock_outline_rounded,
                   title: s.changePassword,
                   onTap: () => context.push(AppRoutes.changePassword),
+                ),
+                ListenableBuilder(
+                  listenable: AppLock.instance,
+                  builder: (context, _) => MenuTile(
+                    icon: Icons.pin_outlined,
+                    title: s.appPin,
+                    subtitle: AppLock.instance.enabled ? s.appPinOn : s.appPinOff,
+                    onTap: () => PinSettingsPage.open(context),
+                  ),
                 ),
               ],
             ),

@@ -404,8 +404,11 @@ class HoldingCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  s.unitsAtAvg(_num(h.units), gold ? s.gramUnit : (h.exchange.usesLots ? s.lotUnit : s.shareUnit),
-                      Money.format(h.avgPrice, cur)),
+                  gold
+                      ? '${_num(h.units)} ${s.gramUnit} (${(h.units / 31.1034768).toStringAsFixed(3)} ${s.ozUnit})'
+                          ' · avg ${Money.format(h.avgPrice, cur)}/${s.gramUnit}'
+                      : s.unitsAtAvg(_num(h.units), h.exchange.usesLots ? s.lotUnit : s.shareUnit,
+                          Money.format(h.avgPrice, cur)),
                   style: context.text.bodySmall,
                 ),
               ),

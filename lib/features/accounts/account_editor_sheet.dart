@@ -42,6 +42,10 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
   final _grams = TextEditingController();
   final _goldCost = TextEditingController();
   bool _goldLoaded = false;
+
+  /// Gold amount typed in troy ounces instead of grams.
+  bool _inOz = false;
+  static const _ozGrams = 31.1034768;
   bool _saving = false;
   bool _deleting = false;
   bool _archiving = false;
@@ -83,9 +87,27 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
     }
   }
 
+  /// Gold weight in grams (converted when typed in oz).
   double? get _gramValue {
     final v = double.tryParse(_grams.text.trim().replaceAll(',', '.'));
-    return v == null || v < 0 ? null : v;
+    if (v == null || v < 0) return null;
+    return _inOz ? v * _ozGrams : v;
+  }
+
+  static String _fmtQty(double v) {
+    final t = v.toStringAsFixed(4);
+    return t.contains('.') ? t.replaceFirst(RegExp(r'\.?0+$'), '') : t;
+  }
+
+  void _setOz(bool oz) {
+    if (oz == _inOz) return;
+    final grams = _gramValue;
+    setState(() {
+      _inOz = oz;
+      if (grams != null && _grams.text.trim().isNotEmpty) {
+        _grams.text = _fmtQty(oz ? grams / _ozGrams : grams);
+      }
+    });
   }
 
   @override
@@ -304,15 +326,37 @@ class _AccountEditorSheetState extends State<AccountEditorSheet> {
                 ],
                 if (_type == AccountType.gold) ...[
                   AppSpacing.gapLg,
+                  Row(
+                    children: [
+                      Text(s.goldUnitLabel, style: context.text.labelMedium),
+                      const Spacer(),
+                      SegmentedButton<bool>(
+                        segments: [
+                          ButtonSegment(value: false, label: Text(s.gramUnit)),
+                          ButtonSegment(value: true, label: Text(s.ozUnit)),
+                        ],
+                        selected: {_inOz},
+                        showSelectedIcon: false,
+                        onSelectionChanged: (v) => _setOz(v.first),
+                      ),
+                    ],
+                  ),
+                  AppSpacing.gapSm,
                   TextFormField(
                     controller: _grams,
                     enabled: _goldLoaded || widget.account == null,
                     keyboardType: const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: s.goldGrams,
-                      suffixText: s.gramUnit,
+                      suffixText: _inOz ? s.ozUnit : s.gramUnit,
                       prefixIcon: const Icon(Icons.scale_outlined),
+                      helperText: _gramValue == null || _gramValue == 0
+                          ? null
+                          : (_inOz
+                              ? '= ${_fmtQty(_gramValue!)} ${s.gramUnit}'
+                              : '= ${_fmtQty(_gramValue! / _ozGrams)} ${s.ozUnit}'),
                     ),
+                    onChanged: (_) => setState(() {}),
                     validator: (v) => _type == AccountType.gold && _gramValue == null ? s.goldGramsRequired : null,
                   ),
                   AppSpacing.gapLg,

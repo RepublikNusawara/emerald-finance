@@ -4,6 +4,8 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'core/constants/app_info.dart';
 import 'core/i18n/locale_controller.dart';
 import 'core/router/app_router.dart';
+import 'core/security/app_lock.dart';
+import 'core/security/pin_screens.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_controller.dart';
 
@@ -33,7 +35,15 @@ class NayaraApp extends StatelessWidget {
         routerConfig: appRouter,
         builder: (context, child) => StringsScope(
           strings: language.strings,
-          child: child ?? const SizedBox.shrink(),
+          child: ListenableBuilder(
+            listenable: AppLock.instance,
+            builder: (context, _) => Stack(
+              children: [
+                child ?? const SizedBox.shrink(),
+                if (AppLock.instance.locked) const Positioned.fill(child: LockScreen()),
+              ],
+            ),
+          ),
         ),
       ),
     );
